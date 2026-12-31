@@ -13,6 +13,19 @@ namespace Ghostclip.Worker;
 internal sealed class EncoderProber(GhostclipPaths paths, ILogger log)
 {
     private const int ProbeFrames = 30;
+    private (string Id, bool Accepted)? _inputQueue;
+
+    /// <summary>Новые FFmpeg (9.1+) не берут очередь у входа: спрашиваем сам файл, а не угадываем по версии.</summary>
+    public async Task<bool> AcceptsInputQueueAsync(string ffmpeg, CancellationToken ct)
+    {
+        var id = EncoderProbe.FfmpegId(ffmpeg);
+        if (_inputQueue is { } known && known.Id == id) return known.Accepted;
+        var run = await ProcessRunner.RunAsync(ffmpeg, FfmpegArgs.InputQueueProbe(), TimeSpan.FromSeconds(15), ct: ct).ConfigureAwait(false);
+        // Без этой настройки запускается любой FFmpeg, поэтому при любом сомнении обходимся без неё.
+        if (!run.Succeeded) log.Information("This FFmpeg takes no input queue size: {Error}", run.FirstError);
+        _inputQueue = (id, run.Succeeded);
+        return run.Succeeded;
+    }
 
     public async Task<ProbeResult?> ChooseAsync(string ffmpeg, GhostclipConfig config, bool force, CancellationToken ct, bool remember = true)
     {

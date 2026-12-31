@@ -118,6 +118,13 @@ public static class FfmpegArgs
         return (["-init_hw_device", "d3d11va=gc", "-filter_hw_device", "gc"], filter.ToString(), codec.ToArray());
     }
 
+    /// <summary>Проверка, берёт ли FFmpeg -thread_queue_size у входа: мгновенный прогон тишины в никуда.</summary>
+    public static IReadOnlyList<string> InputQueueProbe() =>
+    [
+        "-hide_banner", "-nostdin", "-loglevel", "error", "-thread_queue_size", "512",
+        "-f", "lavfi", "-i", "anullsrc", "-t", "0.05", "-f", "null", "-",
+    ];
+
     /// <summary>Encodes a few captured frames into the null muxer. Nothing touches the disk.</summary>
     public static IReadOnlyList<string> Probe(CaptureSettings s, int frames)
     {
@@ -135,7 +142,9 @@ public static class FfmpegArgs
     /// Each audio track (game or system audio, microphone) arrives as raw float
     /// PCM on its own named pipe and becomes its own AAC track.
     /// </summary>
-    public static IReadOnlyList<string> Record(CaptureSettings s, string bufferDir, long startNumber, IReadOnlyList<string> audioPipes, int audioOffsetMs)
+    /// <param name="inputQueue">Принимает ли этот FFmpeg -thread_queue_size у входа: с версии 9.1 это настройка
+    /// только выхода, и с ней он не запускается вовсе (см. <see cref="InputQueueProbe"/>).</param>
+    public static IReadOnlyList<string> Record(CaptureSettings s, string bufferDir, long startNumber, IReadOnlyList<string> audioPipes, int audioOffsetMs, bool inputQueue = true)
     {
         var (init, filter, codec) = Video(s);
         var args = new List<string>
@@ -145,7 +154,7 @@ public static class FfmpegArgs
         args.AddRange(init);
         foreach (var pipe in audioPipes)
         {
-            args.AddRange(["-thread_queue_size", "512"]);
+            if (inputQueue) args.AddRange(["-thread_queue_size", "512"]);
             if (audioOffsetMs != 0) args.AddRange(["-itsoffset", Inv($"{audioOffsetMs / 1000.0:0.000}")]);
             args.AddRange([
                 "-f", "f32le", "-ar", Inv($"{AudioSampleRate}"), "-ac", Inv($"{AudioChannels}"), "-i", pipe,

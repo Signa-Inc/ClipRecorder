@@ -122,6 +122,14 @@ public class FfmpegArgsTests
     }
 
     [Fact]
+    public void An_FFmpeg_that_takes_no_input_queue_gets_none()
+    {
+        string[] pipes = [@"\\.\pipe\game", @"\\.\pipe\mic"];
+        Assert.Equal(2, FfmpegArgs.Record(Qsv(), @"C:\b", 0, pipes, 0).Count(a => a == "-thread_queue_size"));
+        Assert.DoesNotContain("-thread_queue_size", FfmpegArgs.Record(Qsv(), @"C:\b", 0, pipes, 0, inputQueue: false));
+    }
+
+    [Fact]
     public void No_audio_means_video_only()
     {
         var args = FfmpegArgs.Record(Qsv(), @"C:\b", 0, [], 0);

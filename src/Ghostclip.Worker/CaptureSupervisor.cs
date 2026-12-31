@@ -333,7 +333,8 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
         var start = SegmentRing.NextStartNumber(previous);
         _runStart = start;
         _runId = string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}:{++_runs}");
-        var args = FfmpegArgs.Record(settings, BufferDir, start, pipes, _config.AudioOffsetMs);
+        var inputQueue = await _prober.AcceptsInputQueueAsync(ffmpeg, ct).ConfigureAwait(false);
+        var args = FfmpegArgs.Record(settings, BufferDir, start, pipes, _config.AudioOffsetMs, inputQueue);
         _runner?.Dispose();
         _runner = FfmpegRunner.Start(ffmpeg, args, _job, _log);
         // The game first: capture and encoding wait behind its frames on the CPU and GPU.
