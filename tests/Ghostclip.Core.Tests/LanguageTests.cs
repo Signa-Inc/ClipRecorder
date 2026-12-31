@@ -1,7 +1,14 @@
 using System.Globalization;
 using Ghostclip.Core;
 
+[assembly: AssemblyFixture(typeof(Ghostclip.Core.Tests.TestLanguage))]
+
 namespace Ghostclip.Core.Tests;
+
+public sealed class TestLanguage
+{
+    public TestLanguage() => UiText.Use(UiLanguage.English);
+}
 
 // Only UiText.Resolve here: UiText.Use changes the language for the whole process, and tests run in parallel.
 public sealed class LanguageTests : IDisposable
@@ -11,6 +18,7 @@ public sealed class LanguageTests : IDisposable
     public void Dispose() => Directory.Delete(_dir, recursive: true);
 
     [Theory]
+    [InlineData("ru-RU", "ru")]
     [InlineData("pt-BR", "pt")]
     [InlineData("pt-PT", "pt")]
     [InlineData("es-ES", "es")]
@@ -20,7 +28,19 @@ public sealed class LanguageTests : IDisposable
     [InlineData("", "en")]
     public void Auto_follows_windows_and_falls_back_to_english(string culture, string code)
     {
-        Assert.Equal(code, UiText.Resolve(UiLanguage.Auto, CultureInfo.GetCultureInfo(culture)));
+        Assert.Equal(code, UiText.Resolve(UiLanguage.Auto, CultureInfo.GetCultureInfo(culture), CultureInfo.InvariantCulture));
+    }
+
+    [Fact]
+    public void Russian_region_also_selects_Russian_unless_overridden()
+    {
+        var ru = CultureInfo.GetCultureInfo("ru-RU");
+        var en = CultureInfo.GetCultureInfo("en-US");
+        Assert.Equal("ru", UiText.Resolve(UiLanguage.Auto, en, ru));
+        Assert.Equal("ru", UiText.Resolve(UiLanguage.Russian, en, en));
+        Assert.Equal("en", UiText.Resolve(UiLanguage.English, ru, ru));
+        Assert.Equal("pt", UiText.Resolve(UiLanguage.Portuguese, ru, ru));
+        Assert.Equal("es", UiText.Resolve(UiLanguage.Spanish, ru, ru));
     }
 
     [Fact]

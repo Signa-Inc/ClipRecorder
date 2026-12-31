@@ -17,6 +17,16 @@ public class FirstLookTests(Edge edge)
         version = "1",
     };
 
+    [Fact]
+    public async Task Russian_counts_use_the_last_two_digits()
+    {
+        await using var page = await LibraryPage.OpenAsync(edge.Browser);
+        await page.SendAsync(new LibraryEvent("language", Language: "ru"));
+        Assert.Equal(new[] { "файл", "файла", "файлов", "файлов", "файлов", "файл", "файла", "файлов" },
+            await page.Page.EvaluateAsync<string[]>("() => [1, 2, 5, 11, 14, 21, 22, 112].map(ruFiles)"));
+        Assert.Equal("1.0 МБ", await page.Page.EvaluateAsync<string>("() => fmtSize(1048576)"));
+    }
+
     private static Task<string?> TextAsync(LibraryPage page, string selector) => page.Page.Locator(selector).TextContentAsync();
 
     private static Task<IReadOnlyList<string>> DaysAsync(LibraryPage page) => page.Page.Locator("#grid .day").AllTextContentsAsync();

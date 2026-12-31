@@ -20,6 +20,29 @@ public class SettingsTests(Edge edge)
         return page;
     }
 
+    [Fact]
+    public async Task Russian_settings_fit_a_narrow_window_and_switch_back_to_English()
+    {
+        await using var page = await OpenSettingsAsync(edge, new GhostclipConfig
+        {
+            Language = UiLanguage.Russian,
+            Profiles = [new GameProfile { Game = "G" }],
+        });
+        await page.Page.SetViewportSizeAsync(800, 700);
+        await page.SendAsync(new LibraryEvent("language", Language: "ru"));
+        Assert.Equal("ru", await page.Page.Locator("html").GetAttributeAsync("lang"));
+        Assert.Equal("Русский", await page.Page.Locator("[aria-label='Язык'] option:checked").TextContentAsync());
+        Assert.Equal("Поиск клипов", await page.Page.Locator("#search").GetAttributeAsync("placeholder"));
+        Assert.Equal("Сохранить", await page.Page.Locator("#s-save").TextContentAsync());
+        Assert.Empty(await page.Page.EvaluateAsync<string[]>("""
+            () => [...document.querySelectorAll('#settings .row, #settings .act, #settings .profile')]
+              .filter(e => e.clientWidth && (e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1))
+              .map(e => e.innerText)
+            """));
+        await page.SendAsync(new LibraryEvent("language", Language: "en"));
+        Assert.Equal("Save", await page.Page.Locator("#s-save").TextContentAsync());
+    }
+
     private static JsonElement Saved(IReadOnlyList<JsonElement> posted) => posted.Single().GetProperty("config");
 
     private static JsonElement AsJson(GhostclipConfig config) =>

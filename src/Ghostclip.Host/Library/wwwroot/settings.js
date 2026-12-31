@@ -17,137 +17,137 @@ const Settings = (() => {
 
   // Built on every render, in the page's language.
   const sections = () => [
-    { title: L('GENERAL', 'GERAL', 'GENERAL'), fields: [
+    { title: L('GENERAL', 'GERAL', 'GENERAL', 'ОБЩИЕ'), fields: [
       // Each language is named in itself, so it can be found whichever one the page is in.
-      { key: 'language', label: L('Language', 'Idioma', 'Idioma'), hint: L('Changes when you save, without touching recording.', 'Muda ao salvar, sem mexer na gravação.', 'Cambia al guardar, sin afectar la grabación.'), type: 'select',
-        options: [['Auto', L('Same as Windows', 'Igual ao Windows', 'Igual que Windows')], ['English', 'English'], ['Portuguese', 'Português'], ['Spanish', 'Español']] },
+      { key: 'language', label: L('Language', 'Idioma', 'Idioma', 'Язык'), hint: L('Changes when you save, without touching recording.', 'Muda ao salvar, sem mexer na gravação.', 'Cambia al guardar, sin afectar la grabación.', 'Изменится после сохранения. Запись продолжится.'), type: 'select',
+        options: [['Auto', L('Same as Windows', 'Igual ao Windows', 'Igual que Windows', 'Как в Windows')], ['English', 'English'], ['Portuguese', 'Português'], ['Spanish', 'Español'], ['Russian', 'Русский']] },
     ] },
-    { title: L('CLIPS', 'CLIPES', 'CLIPS'), fields: [
-      { key: 'hotkey', label: L('Save a clip', 'Salvar um clipe', 'Guardar un clip'), hint: L('Click, then press the keys. During a session it also adds a bookmark.', 'Clique e aperte as teclas. Durante uma sessão, também marca o momento.', 'Haz clic y pulsa las teclas. Durante una sesión, también añade un marcador.'), type: 'hotkey' },
-      { key: 'screenshotHotkey', label: L('Take a screenshot', 'Tirar print', 'Hacer una captura'), hint: L('Saved as a JPEG next to the clips.', 'Salvo em JPEG junto dos clipes.', 'Se guarda como JPEG junto a los clips.'), type: 'hotkey' },
-      { key: 'regionScreenshotHotkey', label: L('Screenshot of a window or area', 'Print de janela ou área', 'Captura de ventana o zona'), hint: L('Click a window or drag over an area. Saved as a PNG and copied.', 'Clique numa janela ou arraste uma área. Salvo em PNG e copiado.', 'Haz clic en una ventana o arrastra una zona. Se guarda como PNG y se copia.'), type: 'hotkey', optional: true },
-      { key: 'sessionHotkey', label: L('Record a session', 'Gravar sessão', 'Grabar sesión'),
-        hint: L('Press to start and again to stop. Keeps everything in between: about 9 GB an hour at 20 Mbps.', 'Aperte para começar e de novo para parar. Guarda tudo entre os dois: uns 9 GB por hora a 20 Mbps.', 'Pulsa para empezar y otra vez para parar. Guarda todo lo que hay en medio: unos 9 GB por hora a 20 Mbps.'), type: 'hotkey' },
-      { key: 'bookmarkHotkey', label: L('Mark a session', 'Marcar a sessão', 'Marcar la sesión'),
+    { title: L('CLIPS', 'CLIPES', 'CLIPS', 'КЛИПЫ'), fields: [
+      { key: 'hotkey', label: L('Save a clip', 'Salvar um clipe', 'Guardar un clip', 'Сохранить клип'), hint: L('Click, then press the keys. During a session it also adds a bookmark.', 'Clique e aperte as teclas. Durante uma sessão, também marca o momento.', 'Haz clic y pulsa las teclas. Durante una sesión, también añade un marcador.', 'Щёлкните и нажмите нужные клавиши. Во время записи сеанса также добавится закладка.'), type: 'hotkey' },
+      { key: 'screenshotHotkey', label: L('Take a screenshot', 'Tirar print', 'Hacer una captura', 'Снимок экрана'), hint: L('Saved as a JPEG next to the clips.', 'Salvo em JPEG junto dos clipes.', 'Se guarda como JPEG junto a los clips.', 'Сохраняется в формате JPEG рядом с клипами.'), type: 'hotkey' },
+      { key: 'regionScreenshotHotkey', label: L('Screenshot of a window or area', 'Print de janela ou área', 'Captura de ventana o zona', 'Снимок окна или области'), hint: L('Click a window or drag over an area. Saved as a PNG and copied.', 'Clique numa janela ou arraste uma área. Salvo em PNG e copiado.', 'Haz clic en una ventana o arrastra una zona. Se guarda como PNG y se copia.', 'Щёлкните по окну или выделите область мышью. Снимок сохранится в PNG и скопируется в буфер обмена.'), type: 'hotkey', optional: true },
+      { key: 'sessionHotkey', label: L('Record a session', 'Gravar sessão', 'Grabar sesión', 'Запись сеанса'),
+        hint: L('Press to start and again to stop. Keeps everything in between: about 9 GB an hour at 20 Mbps.', 'Aperte para começar e de novo para parar. Guarda tudo entre os dois: uns 9 GB por hora a 20 Mbps.', 'Pulsa para empezar y otra vez para parar. Guarda todo lo que hay en medio: unos 9 GB por hora a 20 Mbps.', 'Нажмите, чтобы начать запись, и ещё раз, чтобы остановить. Сохраняется весь сеанс. При 20 Мбит/с за час получится около 9 ГБ.'), type: 'hotkey' },
+      { key: 'bookmarkHotkey', label: L('Mark a session', 'Marcar a sessão', 'Marcar la sesión', 'Закладка в записи сеанса'),
         hint: L('Optional: during a session, marks the moment without saving a clip. The clip key marks it and saves one too.',
           'Opcional: durante uma sessão, marca o momento sem salvar um clipe. A tecla de clipe marca e também salva um.',
-          'Opcional: durante una sesión, marca el momento sin guardar un clip. La tecla de clip lo marca y también guarda uno.'), type: 'hotkey', optional: true },
-      { key: 'pauseHotkey', label: L('Pause recording', 'Pausar a gravação', 'Pausar la grabación'),
+          'Opcional: durante una sesión, marca el momento sin guardar un clip. La tecla de clip lo marca y también guarda uno.', 'Необязательно. Добавляет закладку без сохранения клипа. Горячая клавиша клипа делает и то и другое.'), type: 'hotkey', optional: true },
+      { key: 'pauseHotkey', label: L('Pause recording', 'Pausar a gravação', 'Pausar la grabación', 'Приостановить запись'),
         hint: L('Optional: stops recording and deletes the replay buffer until you press it again, for a bank’s page or a password. The tray menu does it too. Ghostclip records again when it restarts.',
-          'Opcional: para a gravação e apaga o buffer de replay até você apertar de novo, para a página do banco ou uma senha. O menu da bandeja também faz isso. O Ghostclip volta a gravar quando reinicia.', 'Opcional: detiene la grabación y borra el búfer de repetición hasta que la pulses de nuevo, para la página del banco o una contraseña. El menú de la bandeja también lo hace. Ghostclip vuelve a grabar cuando se reinicia.'), type: 'hotkey', optional: true },
-      { key: 'privateApps', label: L('Pause for these programs', 'Pausar para estes programas', 'Pausar para estos programas'),
+          'Opcional: para a gravação e apaga o buffer de replay até você apertar de novo, para a página do banco ou uma senha. O menu da bandeja também faz isso. O Ghostclip volta a gravar quando reinicia.', 'Opcional: detiene la grabación y borra el búfer de repetición hasta que la pulses de nuevo, para la página del banco o una contraseña. El menú de la bandeja también lo hace. Ghostclip vuelve a grabar cuando se reinicia.', 'Необязательно. Нажмите перед входом в банк или вводом пароля. Буфер повтора очистится, запись остановится до следующего нажатия. Пауза доступна и в меню значка у часов. При перезапуске Ghostclip запись возобновится.'), type: 'hotkey', optional: true },
+      { key: 'privateApps', label: L('Pause for these programs', 'Pausar para estes programas', 'Pausar para estos programas', 'Пауза для программ'),
         hint: L('While one is the active window, recording pauses by itself and the replay buffer is deleted. Beside another active window it can still be recorded. Names as in the Details tab of Task Manager, separated by commas. Programs only: not a website in a browser, and Store apps may not be recognized.',
-          'Enquanto um deles for a janela ativa, a gravação pausa sozinha e o buffer de replay é apagado. Ao lado de outra janela ativa, ele ainda pode ser gravado. Nomes como na aba Detalhes do Gerenciador de Tarefas, separados por vírgula. Só programas: não um site no navegador, e apps da Store podem não ser reconhecidos.', 'Mientras uno de ellos sea la ventana activa, la grabación se pausa sola y el búfer de repetición se borra. Junto a otra ventana activa, todavía se puede grabar. Nombres como en la pestaña Detalles del Administrador de tareas, separados por comas. Solo programas: no un sitio web en un navegador, y puede que las apps de la Store no se reconozcan.'),
+          'Enquanto um deles for a janela ativa, a gravação pausa sozinha e o buffer de replay é apagado. Ao lado de outra janela ativa, ele ainda pode ser gravado. Nomes como na aba Detalhes do Gerenciador de Tarefas, separados por vírgula. Só programas: não um site no navegador, e apps da Store podem não ser reconhecidos.', 'Mientras uno de ellos sea la ventana activa, la grabación se pausa sola y el búfer de repetición se borra. Junto a otra ventana activa, todavía se puede grabar. Nombres como en la pestaña Detalles del Administrador de tareas, separados por comas. Solo programas: no un sitio web en un navegador, y puede que las apps de la Store no se reconozcan.', 'Когда окно одной из этих программ активно, запись приостанавливается, а буфер повтора очищается. Если активно другое окно, программа может попасть в запись. Введите через запятую имена с вкладки «Подробности» диспетчера задач. Сайты в браузере не поддерживаются. Приложения из Microsoft Store могут не распознаться.'),
         type: 'names', placeholder: 'KeePass, Bitwarden' },
-      { key: 'clipSeconds', label: L('Clip length', 'Duração do clipe', 'Duración del clip'), hint: L('Seconds before the hotkey that go into the clip.', 'Segundos antes da hotkey que entram no clipe.', 'Segundos antes de la tecla que entran en el clip.'),
-        type: 'number', unit: 'S', min: 10, max: 600 },
-      { key: 'shortClipHotkey', label: L('Save a short clip', 'Salvar um clipe curto', 'Guardar un clip corto'),
+      { key: 'clipSeconds', label: L('Clip length', 'Duração do clipe', 'Duración del clip', 'Длина клипа'), hint: L('Seconds before the hotkey that go into the clip.', 'Segundos antes da hotkey que entram no clipe.', 'Segundos antes de la tecla que entran en el clip.', 'Сколько секунд до нажатия горячей клавиши попадёт в клип.'),
+        type: 'number', unit: lang === 'ru' ? 'с' : 'S', min: 10, max: 600 },
+      { key: 'shortClipHotkey', label: L('Save a short clip', 'Salvar um clipe curto', 'Guardar un clip corto', 'Сохранить короткий клип'),
         hint: L('Optional: a second key that saves a clip of its own length. No key is taken until you choose one.',
-          'Opcional: uma segunda tecla que salva um clipe com duração própria. Nenhuma tecla é ocupada até você escolher uma.', 'Opcional: una segunda tecla que guarda un clip con su propia duración. No se ocupa ninguna tecla hasta que elijas una.'), type: 'hotkey', optional: true },
-      { key: 'shortClipSeconds', label: L('Short clip length', 'Duração do clipe curto', 'Duración del clip corto'),
+          'Opcional: uma segunda tecla que salva um clipe com duração própria. Nenhuma tecla é ocupada até você escolher uma.', 'Opcional: una segunda tecla que guarda un clip con su propia duración. No se ocupa ninguna tecla hasta que elijas una.', 'Можно назначить вторую горячую клавишу для клипов другой длины. По умолчанию она не задана.'), type: 'hotkey', optional: true },
+      { key: 'shortClipSeconds', label: L('Short clip length', 'Duração do clipe curto', 'Duración del clip corto', 'Длина короткого клипа'),
         hint: L('The same in every game. With a key chosen, if it is longer than the clip length, the replay buffer keeps that much too.',
-          'A mesma em todos os jogos. Com uma tecla escolhida, se for maior que a duração do clipe, o buffer de replay também guarda esse tanto.', 'La misma en todos los juegos. Con una tecla elegida, si es mayor que la duración del clip, el búfer de repetición también guarda ese tiempo.'),
-        type: 'number', unit: 'S', min: 10, max: 600 },
-      { key: 'clipsFolder', label: L('Clips folder', 'Pasta de clipes', 'Carpeta de clips'), hint: L('A folder per game goes inside.', 'Dentro dela fica uma pasta por jogo.', 'Dentro va una carpeta por juego.'),
-        type: 'path', pick: 'pickFolder', empty: () => s.saved && s.saved.resolvedClipsFolder, reset: L('Default', 'Padrão', 'Predeterminada') },
-      { key: 'confirmationSound', label: L('Confirmation sounds', 'Sons de confirmação', 'Sonidos de confirmación'),
-        hint: L('When a clip, screenshot or session is saved. Muting the microphone always sounds.', 'Ao salvar um clipe, print ou sessão. Mutar o microfone sempre toca.', 'Al guardar un clip, una captura o una sesión. Silenciar el micrófono siempre suena.'), type: 'switch' },
-      { key: 'copyNewClips', label: L('Copy new clips', 'Copiar clipes novos', 'Copiar clips nuevos'),
+          'A mesma em todos os jogos. Com uma tecla escolhida, se for maior que a duração do clipe, o buffer de replay também guarda esse tanto.', 'La misma en todos los juegos. Con una tecla elegida, si es mayor que la duración del clip, el búfer de repetición también guarda ese tiempo.', 'Одинакова для всех игр. Если горячая клавиша задана и короткий клип длиннее обычного, буфер повтора увеличится до этой длины.'),
+        type: 'number', unit: lang === 'ru' ? 'с' : 'S', min: 10, max: 600 },
+      { key: 'clipsFolder', label: L('Clips folder', 'Pasta de clipes', 'Carpeta de clips', 'Папка с клипами'), hint: L('A folder per game goes inside.', 'Dentro dela fica uma pasta por jogo.', 'Dentro va una carpeta por juego.', 'Для каждой игры создаётся своя папка.'),
+        type: 'path', pick: 'pickFolder', empty: () => s.saved && s.saved.resolvedClipsFolder, reset: L('Default', 'Padrão', 'Predeterminada', 'По умолчанию') },
+      { key: 'confirmationSound', label: L('Confirmation sounds', 'Sons de confirmação', 'Sonidos de confirmación', 'Звуковые сигналы'),
+        hint: L('When a clip, screenshot or session is saved. Muting the microphone always sounds.', 'Ao salvar um clipe, print ou sessão. Mutar o microfone sempre toca.', 'Al guardar un clip, una captura o una sesión. Silenciar el micrófono siempre suena.', 'При сохранении клипа, снимка экрана или записи сеанса. При выключении микрофона сигнал звучит всегда.'), type: 'switch' },
+      { key: 'copyNewClips', label: L('Copy new clips', 'Copiar clipes novos', 'Copiar clips nuevos', 'Копировать новые клипы'),
         hint: L('Each clip and screenshot goes on the clipboard once saved, ready to paste in Discord. It replaces what you had copied. Sessions don’t.',
           'Cada clipe e print vai para a área de transferência ao ser salvo, pronto para colar no Discord. Substitui o que você tinha copiado. Sessões não vão.',
-          'Cada clip y captura va al portapapeles al guardarse, listo para pegar en Discord. Reemplaza lo que tenías copiado. Las sesiones no.'), type: 'switch' },
-      { key: 'discordLimitMB', label: L('Discord size limit', 'Limite de tamanho do Discord', 'Límite de tamaño de Discord'), hint: L('10 MB on a free account.', '10 MB numa conta gratuita.', '10 MB en una cuenta gratuita.'),
-        type: 'number', unit: 'MB', min: 1, max: 4096 },
-      { key: 'discordWebhook', label: L('Discord webhook', 'Webhook do Discord', 'Webhook de Discord'),
+          'Cada clip y captura va al portapapeles al guardarse, listo para pegar en Discord. Reemplaza lo que tenías copiado. Las sesiones no.', 'Сохранённые клипы и снимки экрана заменяют содержимое буфера обмена. Их сразу можно вставить в Discord. Записи сеансов не копируются.'), type: 'switch' },
+      { key: 'discordLimitMB', label: L('Discord size limit', 'Limite de tamanho do Discord', 'Límite de tamaño de Discord', 'Лимит размера для Discord'), hint: L('10 MB on a free account.', '10 MB numa conta gratuita.', '10 MB en una cuenta gratuita.', 'Для бесплатного аккаунта 10 МБ.'),
+        type: 'number', unit: lang === 'ru' ? 'МБ' : 'MB', min: 1, max: 4096 },
+      { key: 'discordWebhook', label: L('Discord webhook', 'Webhook do Discord', 'Webhook de Discord', 'Вебхук Discord'),
         hint: L('To send clips to a channel from the player. In Discord: channel settings > Integrations > Webhooks. Anyone with this address can post there, so keep it private. A clip only leaves when you send it.',
           'Para enviar clipes a um canal pelo player. No Discord: configurações do canal > Integrações > Webhooks. Quem tem este endereço pode postar lá, então não o compartilhe. Um clipe só sai quando você envia.',
-          'Para enviar clips a un canal desde el reproductor. En Discord: ajustes del canal > Integraciones > Webhooks. Quien tenga esta dirección puede publicar allí, así que no la compartas. Un clip solo sale cuando lo envías.'),
+          'Para enviar clips a un canal desde el reproductor. En Discord: ajustes del canal > Integraciones > Webhooks. Quien tenga esta dirección puede publicar allí, así que no la compartas. Un clip solo sale cuando lo envías.', 'Для отправки клипов из плеера в канал. В настройках канала Discord откройте «Интеграции», затем «Вебхуки». Не делитесь адресом. Любой, кто его знает, может писать в канал. Клипы отправляются только по вашей команде.'),
         type: 'secret' },
-      { key: 'storageLimitGB', label: L('Space for clips', 'Espaço para clipes', 'Espacio para clips'),
+      { key: 'storageLimitGB', label: L('Space for clips', 'Espaço para clipes', 'Espacio para clips', 'Место для клипов'),
         hint: L('0 keeps everything. Past the limit the oldest are deleted for good; favorites and clips you renamed never are.',
-          '0 guarda tudo. Passando do limite, os mais antigos são apagados de vez; favoritos e clipes renomeados nunca.', '0 guarda todo. Al pasar el límite, los más antiguos se eliminan definitivamente; los favoritos y los clips renombrados nunca.')
-          + (s.storageBytes != null ? L(` Using ${fmtSize(s.storageBytes)} now.`, ` Usando ${fmtSize(s.storageBytes)} agora.`, ` Usando ${fmtSize(s.storageBytes)} ahora.`) : ''),
-        type: 'number', unit: 'GB', min: 0, max: 100000 },
-      { key: 'maxClipAgeDays', label: L('Delete clips older than', 'Apagar clipes com mais de', 'Eliminar clips de más de'),
+          '0 guarda tudo. Passando do limite, os mais antigos são apagados de vez; favoritos e clipes renomeados nunca.', '0 guarda todo. Al pasar el límite, los más antiguos se eliminan definitivamente; los favoritos y los clips renombrados nunca.', '0 снимает ограничение. При превышении лимита самые старые клипы удаляются безвозвратно. Избранные и переименованные клипы остаются.')
+          + (s.storageBytes != null ? L(` Using ${fmtSize(s.storageBytes)} now.`, ` Usando ${fmtSize(s.storageBytes)} agora.`, ` Usando ${fmtSize(s.storageBytes)} ahora.`, ` Сейчас занято ${fmtSize(s.storageBytes)}.`) : ''),
+        type: 'number', unit: lang === 'ru' ? 'ГБ' : 'GB', min: 0, max: 100000 },
+      { key: 'maxClipAgeDays', label: L('Delete clips older than', 'Apagar clipes com mais de', 'Eliminar clips de más de', 'Удалять клипы старше'),
         hint: L('0 keeps them. Past this age they go to the Recycle Bin when no game is running; favorites and clips you renamed never do. To keep one you bring back from the bin, star it.',
           '0 guarda. Passando dessa idade, vão para a Lixeira quando nenhum jogo está aberto; favoritos e clipes renomeados nunca. Para manter um que você recuperar da Lixeira, marque como favorito.',
-          '0 los guarda. Pasada esta antigüedad van a la Papelera cuando no hay ningún juego abierto; los favoritos y los clips renombrados nunca. Para conservar uno que recuperes de la Papelera, márcalo como favorito.'),
-        type: 'number', unit: L('DAYS', 'DIAS', 'DÍAS'), min: 0, max: 36500 },
+          '0 los guarda. Pasada esta antigüedad van a la Papelera cuando no hay ningún juego abierto; los favoritos y los clips renombrados nunca. Para conservar uno que recuperes de la Papelera, márcalo como favorito.', '0 отключает удаление. Когда игры не запущены, старые клипы отправляются в корзину. Избранные и переименованные клипы остаются. Чтобы сохранить восстановленный клип, отметьте его звёздочкой.'),
+        type: 'number', unit: L('DAYS', 'DIAS', 'DÍAS', 'дн.'), min: 0, max: 36500 },
     ] },
-    { title: L('VIDEO', 'VÍDEO', 'VIDEO'), note: L('Changing these restarts recording and clears the replay buffer.', 'Mudar estas opções reinicia a gravação e limpa o buffer de replay.', 'Cambiar estas opciones reinicia la grabación y limpia el búfer de repetición.'), fields: [
-      { key: 'fps', label: L('Frame rate', 'Taxa de quadros', 'Fotogramas por segundo'), hint: L('Capturing below the monitor’s refresh rate costs less.', 'Capturar abaixo da taxa de atualização do monitor custa menos.', 'Capturar por debajo de la frecuencia de actualización del monitor cuesta menos.'),
-        type: 'number', unit: 'FPS', min: 24, max: 144 },
-      { key: 'bitrateMbps', label: 'Bitrate', hint: L('20 Mbps at 1080p60 is about 150 MB a minute.', '20 Mbps em 1080p60 dá uns 150 MB por minuto.', '20 Mbps en 1080p60 son unos 150 MB por minuto.'),
-        type: 'number', unit: 'MBPS', min: 2, max: 150 },
-      { key: 'codec', label: 'Codec', hint: L('H.264 plays everywhere. HEVC looks better at the same size.', 'H.264 toca em qualquer lugar. HEVC fica melhor no mesmo tamanho.', 'H.264 se reproduce en cualquier lado. HEVC se ve mejor con el mismo tamaño.'),
+    { title: L('VIDEO', 'VÍDEO', 'VIDEO', 'ВИДЕО'), note: L('Changing these restarts recording and clears the replay buffer.', 'Mudar estas opções reinicia a gravação e limpa o buffer de replay.', 'Cambiar estas opciones reinicia la grabación y limpia el búfer de repetición.', 'При изменении этих настроек запись начнётся заново, а буфер повтора очистится.'), fields: [
+      { key: 'fps', label: L('Frame rate', 'Taxa de quadros', 'Fotogramas por segundo', 'Частота кадров'), hint: L('Capturing below the monitor’s refresh rate costs less.', 'Capturar abaixo da taxa de atualização do monitor custa menos.', 'Capturar por debajo de la frecuencia de actualización del monitor cuesta menos.', 'Частота кадров ниже частоты обновления монитора снижает нагрузку.'),
+        type: 'number', unit: lang === 'ru' ? 'кадр/с' : 'FPS', min: 24, max: 144 },
+      { key: 'bitrateMbps', label: lang === 'ru' ? 'Битрейт' : 'Bitrate', hint: L('20 Mbps at 1080p60 is about 150 MB a minute.', '20 Mbps em 1080p60 dá uns 150 MB por minuto.', '20 Mbps en 1080p60 son unos 150 MB por minuto.', 'При 1080p60 и 20 Мбит/с минута записи занимает около 150 МБ.'),
+        type: 'number', unit: lang === 'ru' ? 'Мбит/с' : 'MBPS', min: 2, max: 150 },
+      { key: 'codec', label: lang === 'ru' ? 'Кодек' : 'Codec', hint: L('H.264 plays everywhere. HEVC looks better at the same size.', 'H.264 toca em qualquer lugar. HEVC fica melhor no mesmo tamanho.', 'H.264 se reproduce en cualquier lado. HEVC se ve mejor con el mismo tamaño.', 'H.264 воспроизводится везде. HEVC даёт лучшее качество при том же размере.'),
         type: 'segmented', options: [['H264', 'H.264'], ['Hevc', 'HEVC']] },
-      { key: 'encoder', label: 'Encoder', hint: L('Always the GPU; never a CPU encoder.', 'Sempre a GPU; nunca um encoder de CPU.', 'Siempre la GPU; nunca un encoder de CPU.'), type: 'select', detected: true,
-        options: [['Auto', 'Auto'], ['Nvenc', 'NVIDIA NVENC'], ['Amf', 'AMD AMF'], ['Qsv', 'Intel QuickSync']] },
-      { key: 'outputHeight', label: L('Resolution', 'Resolução', 'Resolución'), hint: L('Scaling down happens on the GPU.', 'A redução de escala acontece na GPU.', 'La reducción de escala se hace en la GPU.'), type: 'select', number: true,
-        options: [[0, 'Monitor'], [2160, '2160p'], [1440, '1440p'], [1080, '1080p'], [720, '720p']] },
-      { key: 'monitor', label: 'Monitor', hint: L('The screen to record, with either capture method.', 'A tela a gravar, com qualquer um dos métodos de captura.', 'La pantalla que se graba, con cualquiera de los dos métodos de captura.'), type: 'monitor', min: 0, max: 16 },
-      { key: 'bufferFolder', label: L('Replay buffer folder', 'Pasta do buffer de replay', 'Carpeta del búfer de repetición'),
+      { key: 'encoder', label: lang === 'ru' ? 'Кодировщик' : 'Encoder', hint: L('Always the GPU; never a CPU encoder.', 'Sempre a GPU; nunca um encoder de CPU.', 'Siempre la GPU; nunca un encoder de CPU.', 'Запись всегда идёт через видеокарту. Процессор для кодирования не используется.'), type: 'select', detected: true,
+        options: [['Auto', lang === 'ru' ? 'Авто' : 'Auto'], ['Nvenc', 'NVIDIA NVENC'], ['Amf', 'AMD AMF'], ['Qsv', 'Intel QuickSync']] },
+      { key: 'outputHeight', label: L('Resolution', 'Resolução', 'Resolución', 'Разрешение'), hint: L('Scaling down happens on the GPU.', 'A redução de escala acontece na GPU.', 'La reducción de escala se hace en la GPU.', 'Изображение уменьшается на видеокарте.'), type: 'select', number: true,
+        options: [[0, lang === 'ru' ? 'Монитор' : 'Monitor'], [2160, '2160p'], [1440, '1440p'], [1080, '1080p'], [720, '720p']] },
+      { key: 'monitor', label: lang === 'ru' ? 'Монитор' : 'Monitor', hint: L('The screen to record, with either capture method.', 'A tela a gravar, com qualquer um dos métodos de captura.', 'La pantalla que se graba, con cualquiera de los dos métodos de captura.', 'Какой экран записывать при любом способе захвата.'), type: 'monitor', min: 0, max: 16 },
+      { key: 'bufferFolder', label: L('Replay buffer folder', 'Pasta do buffer de replay', 'Carpeta del búfer de repetición', 'Папка буфера повтора'),
         hint: L('The buffer writes to its drive all the time while recording. Another drive spares the system’s SSD. Changing it clears the buffer.',
-          'O buffer escreve no disco o tempo todo enquanto grava. Outro disco poupa o SSD do sistema. Mudar a pasta limpa o buffer.', 'El búfer escribe en su disco todo el tiempo mientras graba. Otro disco cuida el SSD del sistema. Cambiar la carpeta limpia el búfer.'),
-        type: 'path', pick: 'pickBufferFolder', empty: () => L('With Ghostclip’s data, on the system drive', 'Com os dados do Ghostclip, no disco do sistema', 'Con los datos de Ghostclip, en el disco del sistema'), reset: L('Default', 'Padrão', 'Predeterminada') },
-      { key: 'capture', label: L('Capture', 'Captura', 'Captura'),
+          'O buffer escreve no disco o tempo todo enquanto grava. Outro disco poupa o SSD do sistema. Mudar a pasta limpa o buffer.', 'El búfer escribe en su disco todo el tiempo mientras graba. Otro disco cuida el SSD del sistema. Cambiar la carpeta limpia el búfer.', 'Во время записи данные постоянно пишутся на диск. Чтобы снизить нагрузку на системный SSD, выберите другой диск. При смене папки буфер очистится.'),
+        type: 'path', pick: 'pickBufferFolder', empty: () => L('With Ghostclip’s data, on the system drive', 'Com os dados do Ghostclip, no disco do sistema', 'Con los datos de Ghostclip, en el disco del sistema', 'С данными Ghostclip на системном диске'), reset: L('Default', 'Padrão', 'Predeterminada', 'По умолчанию') },
+      { key: 'capture', label: L('Capture', 'Captura', 'Captura', 'Способ захвата'),
         hint: L('Try Windows Graphics Capture if games lose FPS while recording. On Windows 10 it may show a yellow border.',
-          'Experimente o Windows Graphics Capture se os jogos perderem FPS gravando. No Windows 10 pode aparecer uma borda amarela.', 'Prueba Windows Graphics Capture si los juegos pierden FPS al grabar. En Windows 10 puede aparecer un borde amarillo.'),
+          'Experimente o Windows Graphics Capture se os jogos perderem FPS gravando. No Windows 10 pode aparecer uma borda amarela.', 'Prueba Windows Graphics Capture si los juegos pierden FPS al grabar. En Windows 10 puede aparecer un borde amarillo.', 'Если во время записи падает частота кадров в играх, попробуйте Windows Graphics Capture. В Windows 10 может появиться жёлтая рамка.'),
         type: 'select', options: [['DesktopDuplication', 'Desktop Duplication'], ['GraphicsCapture', 'Windows Graphics Capture']] },
     ], more: [
-      { key: 'input', label: L('Color conversion', 'Conversão de cor', 'Conversión de color'),
+      { key: 'input', label: L('Color conversion', 'Conversão de cor', 'Conversión de color', 'Преобразование цвета'),
         hint: L('Auto uses what was measured to cost least. Through memory is a last resort for drivers where neither works; NVIDIA and AMD only.',
-          'Auto usa o que foi medido como mais barato. Pela memória é o último recurso para drivers em que nenhum dos dois funciona; só NVIDIA e AMD.', 'Auto usa lo que se midió como más barato. Por memoria es el último recurso para drivers donde ninguno de los dos funciona; solo NVIDIA y AMD.'), type: 'select',
-        options: [['Auto', 'Auto'], ['Direct', L('In the encoder', 'No encoder', 'En el encoder')], ['Nv12', L('On the GPU first', 'Na GPU antes', 'Primero en la GPU')], ['Memory', L('Through memory', 'Pela memória', 'Por memoria')]] },
-      { key: 'qsvAsyncDepth', label: L('QuickSync queue', 'Fila do QuickSync', 'Cola de QuickSync'), hint: L('1 uses the least memory. Raise it if clips drop frames.', '1 usa menos memória. Aumente se os clipes perderem quadros.', '1 usa menos memoria. Súbela si los clips pierden fotogramas.'),
+          'Auto usa o que foi medido como mais barato. Pela memória é o último recurso para drivers em que nenhum dos dois funciona; só NVIDIA e AMD.', 'Auto usa lo que se midió como más barato. Por memoria es el último recurso para drivers donde ninguno de los dos funciona; solo NVIDIA y AMD.', 'В режиме «Авто» выбирается способ с наименьшей нагрузкой по результатам замеров. Если драйвер не поддерживает оба способа, выберите «Через память» (только NVIDIA и AMD).'), type: 'select',
+        options: [['Auto', lang === 'ru' ? 'Авто' : 'Auto'], ['Direct', L('In the encoder', 'No encoder', 'En el encoder', 'В кодировщике')], ['Nv12', L('On the GPU first', 'Na GPU antes', 'Primero en la GPU', 'Сначала на видеокарте')], ['Memory', L('Through memory', 'Pela memória', 'Por memoria', 'Через память')]] },
+      { key: 'qsvAsyncDepth', label: L('QuickSync queue', 'Fila do QuickSync', 'Cola de QuickSync', 'Очередь QuickSync'), hint: L('1 uses the least memory. Raise it if clips drop frames.', '1 usa menos memória. Aumente se os clipes perderem quadros.', '1 usa menos memoria. Súbela si los clips pierden fotogramas.', 'При значении 1 расход памяти минимален. Увеличьте его, если в клипах пропадают кадры.'),
         type: 'number', min: 1, max: 8 },
     ] },
-    { title: L('AUDIO', 'ÁUDIO', 'AUDIO'), fields: [
-      { key: 'systemAudio', label: L('Record sound', 'Gravar som', 'Grabar sonido'), hint: L('Turning it off restarts recording.', 'Desligar reinicia a gravação.', 'Desactivarlo reinicia la grabación.'), type: 'switch' },
-      { key: 'audioSource', label: L('Sound to record', 'Som a gravar', 'Sonido a grabar'),
-        hint: L('Game only leaves Discord and music out. Switches without a restart.', 'Só o jogo deixa Discord e música de fora. Troca sem reiniciar.', 'Solo el juego deja fuera Discord y la música. Cambia sin reiniciar.'), type: 'segmented',
-        options: [['System', L('Everything', 'Tudo', 'Todo')], ['GameOnly', L('Game only', 'Só o jogo', 'Solo el juego')]] },
-      { key: 'discordTrack', label: L('Discord on its own track', 'Discord em faixa própria', 'Discord en su propia pista'),
+    { title: L('AUDIO', 'ÁUDIO', 'AUDIO', 'ЗВУК'), fields: [
+      { key: 'systemAudio', label: L('Record sound', 'Gravar som', 'Grabar sonido', 'Записывать звук'), hint: L('Turning it off restarts recording.', 'Desligar reinicia a gravação.', 'Desactivarlo reinicia la grabación.', 'При отключении запись начнётся заново.'), type: 'switch' },
+      { key: 'audioSource', label: L('Sound to record', 'Som a gravar', 'Sonido a grabar', 'Источник звука'),
+        hint: L('Game only leaves Discord and music out. Switches without a restart.', 'Só o jogo deixa Discord e música de fora. Troca sem reiniciar.', 'Solo el juego deja fuera Discord y la música. Cambia sin reiniciar.', 'Выберите «Только игра», чтобы исключить Discord и музыку. Переключение не прерывает запись.'), type: 'segmented',
+        options: [['System', L('Everything', 'Tudo', 'Todo', 'Все звуки')], ['GameOnly', L('Game only', 'Só o jogo', 'Solo el juego', 'Только игра')]] },
+      { key: 'discordTrack', label: L('Discord on its own track', 'Discord em faixa própria', 'Discord en su propia pista', 'Discord на отдельной дорожке'),
         hint: L('The Discord app goes to a separate track and out of the main one, so a call can be muted later. Turning it on or off restarts recording.',
-          'O app do Discord vai para uma faixa separada e sai da principal, para dar para silenciar a call depois. Ligar ou desligar reinicia a gravação.', 'La app de Discord va a una pista separada y sale de la principal, para poder silenciar la llamada después. Activarlo o desactivarlo reinicia la grabación.'), type: 'switch' },
-      { key: 'microphone', label: L('Microphone', 'Microfone', 'Micrófono'), hint: L('On its own track. Turning it on or off restarts recording.', 'Numa faixa separada. Ligar ou desligar reinicia a gravação.', 'En su propia pista. Activarlo o desactivarlo reinicia la grabación.'),
+          'O app do Discord vai para uma faixa separada e sai da principal, para dar para silenciar a call depois. Ligar ou desligar reinicia a gravação.', 'La app de Discord va a una pista separada y sale de la principal, para poder silenciar la llamada después. Activarlo o desactivarlo reinicia la grabación.', 'Звук приложения Discord записывается отдельно и исключается из основной дорожки. Разговор можно будет отключить. При изменении запись начнётся заново.'), type: 'switch' },
+      { key: 'microphone', label: L('Microphone', 'Microfone', 'Micrófono', 'Микрофон'), hint: L('On its own track. Turning it on or off restarts recording.', 'Numa faixa separada. Ligar ou desligar reinicia a gravação.', 'En su propia pista. Activarlo o desactivarlo reinicia la grabación.', 'Записывается на отдельную дорожку. При изменении запись начнётся заново.'),
         type: 'switch' },
-      { key: 'micMuteHotkey', label: L('Mute the microphone', 'Mutar o microfone', 'Silenciar el micrófono'),
+      { key: 'micMuteHotkey', label: L('Mute the microphone', 'Mutar o microfone', 'Silenciar el micrófono', 'Выключить микрофон'),
         hint: L('Press to mute the microphone track and again to unmute it, without restarting recording. Works while the microphone is on.',
-          'Aperte para mutar a faixa do microfone e de novo para desmutar, sem reiniciar a gravação. Funciona com o microfone ligado.', 'Pulsa para silenciar la pista del micrófono y otra vez para activarla, sin reiniciar la grabación. Funciona con el micrófono activado.'), type: 'hotkey' },
-      { key: 'audioOffsetMs', label: L('Audio offset', 'Atraso do áudio', 'Desfase del audio'), hint: L('Positive delays the sound. For a constant lip-sync error.', 'Positivo atrasa o som. Para um erro constante de sincronia labial.', 'Positivo retrasa el sonido. Para un error constante de sincronía labial.'),
-        type: 'number', unit: 'MS', min: -1000, max: 1000 },
+          'Aperte para mutar a faixa do microfone e de novo para desmutar, sem reiniciar a gravação. Funciona com o microfone ligado.', 'Pulsa para silenciar la pista del micrófono y otra vez para activarla, sin reiniciar la grabación. Funciona con el micrófono activado.', 'Нажмите, чтобы отключить дорожку микрофона, и ещё раз, чтобы включить. Запись продолжится. Работает, если включена запись с микрофона.'), type: 'hotkey' },
+      { key: 'audioOffsetMs', label: L('Audio offset', 'Atraso do áudio', 'Desfase del audio', 'Смещение звука'), hint: L('Positive delays the sound. For a constant lip-sync error.', 'Positivo atrasa o som. Para um erro constante de sincronia labial.', 'Positivo retrasa el sonido. Para un error constante de sincronía labial.', 'Положительное значение задерживает звук. Помогает, если звук постоянно расходится с изображением.'),
+        type: 'number', unit: lang === 'ru' ? 'мс' : 'MS', min: -1000, max: 1000 },
     ] },
-    { title: L('GAME PROFILES', 'PERFIS POR JOGO', 'PERFILES POR JUEGO'), profiles: true },
-    { title: L('ADVANCED', 'AVANÇADO', 'AVANZADO'), fields: [
-      { key: 'gamePriority', label: L('Games first', 'Prioridade para os jogos', 'Prioridad a los juegos'),
-        hint: L('Recording yields the CPU and GPU to the game. Turn it off if clips stutter.', 'A gravação cede a CPU e a GPU para o jogo. Desligue se os clipes travarem.', 'La grabación cede la CPU y la GPU al juego. Desactívalo si los clips se traban.'), type: 'switch' },
-      { key: 'clearBufferOnExit', label: L('Delete the replay buffer on exit', 'Apagar o buffer de replay ao sair', 'Borrar el búfer de repetición al salir'),
+    { title: L('GAME PROFILES', 'PERFIS POR JOGO', 'PERFILES POR JUEGO', 'ПРОФИЛИ ИГР'), profiles: true },
+    { title: L('ADVANCED', 'AVANÇADO', 'AVANZADO', 'ДОПОЛНИТЕЛЬНО'), fields: [
+      { key: 'gamePriority', label: L('Games first', 'Prioridade para os jogos', 'Prioridad a los juegos', 'Приоритет игр'),
+        hint: L('Recording yields the CPU and GPU to the game. Turn it off if clips stutter.', 'A gravação cede a CPU e a GPU para o jogo. Desligue se os clipes travarem.', 'La grabación cede la CPU y la GPU al juego. Desactívalo si los clips se traban.', 'Игра получает приоритет при использовании процессора и видеокарты. Отключите, если клипы дёргаются.'), type: 'switch' },
+      { key: 'clearBufferOnExit', label: L('Delete the replay buffer on exit', 'Apagar o buffer de replay ao sair', 'Borrar el búfer de repetición al salir', 'Очищать буфер повтора при выходе'),
         hint: L('The buffer is your last moments of screen. Off, it stays on disk until Ghostclip next starts, and clips can reach back across a quick restart.',
-          'O buffer são os últimos momentos da sua tela. Desligado, ele fica no disco até o Ghostclip abrir de novo, e os clipes alcançam o que veio antes de um reinício rápido.', 'El búfer son los últimos momentos de tu pantalla. Desactivado, se queda en el disco hasta que Ghostclip vuelva a abrirse, y los clips alcanzan lo que hubo antes de un reinicio rápido.'), type: 'switch' },
-      { key: 'startWithWindows', label: L('Start with Windows', 'Iniciar com o Windows', 'Iniciar con Windows'), hint: L('Installed copies only.', 'Só em cópias instaladas.', 'Solo en copias instaladas.'), type: 'switch' },
-      { key: 'ffmpegPath', label: 'FFmpeg', type: 'path', pick: 'pickFfmpeg', empty: () => L('Bundled', 'Incluído', 'Incluido'), reset: L('Use bundled', 'Usar o incluído', 'Usar el incluido') },
-      { key: 'logLevel', label: L('Log detail', 'Detalhe do log', 'Detalle del registro'), type: 'select',
-        options: [['Error', L('Errors', 'Erros', 'Errores')], ['Warning', L('Warnings', 'Avisos', 'Advertencias')], ['Information', 'Normal'], ['Debug', L('Everything', 'Tudo', 'Todo')]] },
-      { label: L('Diagnostics', 'Diagnóstico', 'Diagnóstico'),
+          'O buffer são os últimos momentos da sua tela. Desligado, ele fica no disco até o Ghostclip abrir de novo, e os clipes alcançam o que veio antes de um reinício rápido.', 'El búfer son los últimos momentos de tu pantalla. Desactivado, se queda en el disco hasta que Ghostclip vuelva a abrirse, y los clips alcanzan lo que hubo antes de un reinicio rápido.', 'Буфер хранит последние моменты на экране. Если отключить очистку, он останется на диске до следующего запуска Ghostclip. После быстрого перезапуска в клип может попасть и предыдущая запись.'), type: 'switch' },
+      { key: 'startWithWindows', label: L('Start with Windows', 'Iniciar com o Windows', 'Iniciar con Windows', 'Запускать вместе с Windows'), hint: L('Installed copies only.', 'Só em cópias instaladas.', 'Solo en copias instaladas.', 'Только для установленной версии.'), type: 'switch' },
+      { key: 'ffmpegPath', label: 'FFmpeg', type: 'path', pick: 'pickFfmpeg', empty: () => L('Bundled', 'Incluído', 'Incluido', 'Из комплекта'), reset: L('Use bundled', 'Usar o incluído', 'Usar el incluido', 'Из комплекта') },
+      { key: 'logLevel', label: L('Log detail', 'Detalhe do log', 'Detalle del registro', 'Подробность журнала'), type: 'select',
+        options: [['Error', L('Errors', 'Erros', 'Errores', 'Ошибки')], ['Warning', L('Warnings', 'Avisos', 'Advertencias', 'Предупреждения')], ['Information', lang === 'ru' ? 'Обычная' : 'Normal'], ['Debug', L('Everything', 'Tudo', 'Todo', 'Всё')]] },
+      { label: L('Diagnostics', 'Diagnóstico', 'Diagnóstico', 'Диагностика'),
         hint: L('Copies your GPU, Windows and recording details, to paste in a bug report or an FPS test.',
-          'Copia sua placa de vídeo, o Windows e os detalhes da gravação, para colar num relato de problema ou teste de FPS.', 'Copia tu tarjeta gráfica, Windows y los detalles de la grabación, para pegarlos en un reporte de problema o una prueba de FPS.'),
-        type: 'action', text: L('Copy diagnostics', 'Copiar diagnóstico', 'Copiar diagnóstico'), action: 'diagnostics' },
-      { label: L('Test this PC', 'Testar este PC', 'Probar este PC'),
+          'Copia sua placa de vídeo, o Windows e os detalhes da gravação, para colar num relato de problema ou teste de FPS.', 'Copia tu tarjeta gráfica, Windows y los detalles de la grabación, para pegarlos en un reporte de problema o una prueba de FPS.', 'Копирует сведения о видеокарте, Windows и записи для отчёта об ошибке или проверки частоты кадров.'),
+        type: 'action', text: L('Copy diagnostics', 'Copiar diagnóstico', 'Copiar diagnóstico', 'Копировать данные'), action: 'diagnostics' },
+      { label: L('Test this PC', 'Testar este PC', 'Probar este PC', 'Проверка компьютера'),
         hint: L('Checks the GPU encoder and every copy on a made-up clip, in about a minute. It doesn’t record the screen or touch your clips, but it uses the GPU: better not during a game.',
           'Confere o encoder da GPU e cada cópia num clipe inventado, em cerca de um minuto. Não grava a tela nem toca nos seus clipes, mas usa a GPU: melhor não fazer durante um jogo.',
-          'Comprueba el encoder de la GPU y cada copia en un clip inventado, en cerca de un minuto. No graba la pantalla ni toca tus clips, pero usa la GPU: mejor no hacerlo durante un juego.'),
-        type: 'action', text: L('Run the test', 'Fazer o teste', 'Hacer la prueba'), action: 'selfTest' },
-      { label: L('Save a backup', 'Salvar um backup', 'Guardar una copia'),
+          'Comprueba el encoder de la GPU y cada copia en un clip inventado, en cerca de un minuto. No graba la pantalla ni toca tus clips, pero usa la GPU: mejor no hacerlo durante un juego.', 'За минуту проверит кодировщик видеокарты и все варианты экспорта на тестовом клипе. Экран не записывается, ваши клипы не меняются. Проверка нагружает видеокарту, лучше запустить её вне игры.'),
+        type: 'action', text: L('Run the test', 'Fazer o teste', 'Hacer la prueba', 'Запустить проверку'), action: 'selfTest' },
+      { label: L('Save a backup', 'Salvar um backup', 'Guardar una copia', 'Резервная копия настроек'),
         hint: L('Your saved settings in a file, for another PC or a reinstall. The Discord webhook stays out, since it works like a password.',
           'Suas configurações salvas num arquivo, para outro PC ou uma reinstalação. O webhook do Discord fica de fora, porque funciona como uma senha.',
-          'Tu configuración guardada en un archivo, para otro PC o una reinstalación. El webhook de Discord queda fuera, porque funciona como una contraseña.'),
-        type: 'action', text: L('Save backup', 'Salvar backup', 'Guardar copia'), action: 'exportSettings' },
-      { label: L('Load a backup', 'Carregar um backup', 'Cargar una copia'),
+          'Tu configuración guardada en un archivo, para otro PC o una reinstalación. El webhook de Discord queda fuera, porque funciona como una contraseña.', 'Сохраните настройки в файл для другого компьютера или переустановки. Адрес вебхука Discord в копию не входит, поскольку он даёт доступ к каналу.'),
+        type: 'action', text: L('Save backup', 'Salvar backup', 'Guardar copia', 'Сохранить копию'), action: 'exportSettings' },
+      { label: L('Load a backup', 'Carregar um backup', 'Cargar una copia', 'Восстановление настроек'),
         hint: L('Fills this page from the file. Nothing changes until you save. A folder this PC doesn’t have stays as it is.',
           'Preenche esta página com o arquivo. Nada muda até você salvar. Uma pasta que este PC não tem fica como está.',
-          'Rellena esta página con el archivo. Nada cambia hasta que guardes. Una carpeta que este PC no tiene se queda como está.'),
-        type: 'action', text: L('Load backup', 'Carregar backup', 'Cargar copia'), action: 'importSettings' },
+          'Rellena esta página con el archivo. Nada cambia hasta que guardes. Una carpeta que este PC no tiene se queda como está.', 'Заполняет эту страницу данными из файла. Изменения вступят в силу после сохранения. Пути к отсутствующим на этом компьютере папкам останутся прежними.'),
+        type: 'action', text: L('Load backup', 'Carregar backup', 'Cargar copia', 'Загрузить копию'), action: 'importSettings' },
     ] },
   ];
 
@@ -176,9 +176,9 @@ const Settings = (() => {
     const bar = $('savebar');
     bar.hidden = !dirty();
     bar.classList.toggle('warn', s.confirming);
-    $('savebar-text').textContent = s.confirming ? s.confirmText : L('Unsaved changes', 'Alterações não salvas', 'Cambios sin guardar');
+    $('savebar-text').textContent = s.confirming ? s.confirmText : L('Unsaved changes', 'Alterações não salvas', 'Cambios sin guardar', 'Есть несохранённые изменения');
     // The bar's text says what saving costs (a restart, deleted clips); the button only confirms it.
-    $('s-save').textContent = s.confirming ? L('Save anyway', 'Salvar mesmo assim', 'Guardar igualmente') : L('Save', 'Salvar', 'Guardar');
+    $('s-save').textContent = s.confirming ? L('Save anyway', 'Salvar mesmo assim', 'Guardar igualmente', 'Всё равно сохранить') : L('Save', 'Salvar', 'Guardar', 'Сохранить');
   }
 
   // Controls
@@ -199,24 +199,24 @@ const Settings = (() => {
   // A monitor on another GPU is recorded by Windows Graphics Capture only.
   function monitorOptions(value) {
     const list = s.monitors.slice().sort((a, b) => a.index - b.index);
-    const named = m => m.name || (m.builtIn ? L('Built-in screen', 'Tela integrada', 'Pantalla integrada') : `Monitor ${m.index + 1}`);
+    const named = m => m.name || (m.builtIn ? L('Built-in screen', 'Tela integrada', 'Pantalla integrada', 'Встроенный экран') : `${lang === 'ru' ? 'Монитор' : 'Monitor'} ${m.index + 1}`);
     const options = list.map(m => {
       const twins = list.filter(o => named(o) === named(m));
       const parts = [named(m)];
       if (twins.length > 1) parts.push(place(m, twins));
       parts.push(`${m.width}×${m.height}`);
-      if (m.primary) parts.push(L('main', 'principal', 'principal'));
-      if (m.otherGpu) parts.push(L('Windows Graphics Capture only', 'só Windows Graphics Capture', 'solo Windows Graphics Capture'));
+      if (m.primary) parts.push(L('main', 'principal', 'principal', 'основной'));
+      if (m.otherGpu) parts.push(L('Windows Graphics Capture only', 'só Windows Graphics Capture', 'solo Windows Graphics Capture', 'только Windows Graphics Capture'));
       return [m.index, parts.join(' · ')];
     });
-    if (!list.some(m => m.index === value)) options.push([value, L(`Monitor ${value + 1} (not connected)`, `Monitor ${value + 1} (desconectado)`, `Monitor ${value + 1} (desconectado)`)]);
+    if (!list.some(m => m.index === value)) options.push([value, L(`Monitor ${value + 1} (not connected)`, `Monitor ${value + 1} (desconectado)`, `Monitor ${value + 1} (desconectado)`, `Монитор ${value + 1} (не подключён)`)]);
     return options;
   }
 
   function place(m, twins) {
     const lefts = twins.map(t => t.left), tops = twins.map(t => t.top);
-    if (twins.length === 2 && lefts[0] !== lefts[1]) return m.left === Math.min(...lefts) ? L('on the left', 'à esquerda', 'a la izquierda') : L('on the right', 'à direita', 'a la derecha');
-    if (twins.length === 2 && tops[0] !== tops[1]) return m.top === Math.min(...tops) ? L('on top', 'em cima', 'arriba') : L('below', 'embaixo', 'abajo');
+    if (twins.length === 2 && lefts[0] !== lefts[1]) return m.left === Math.min(...lefts) ? L('on the left', 'à esquerda', 'a la izquierda', 'слева') : L('on the right', 'à direita', 'a la derecha', 'справа');
+    if (twins.length === 2 && tops[0] !== tops[1]) return m.top === Math.min(...tops) ? L('on top', 'em cima', 'arriba', 'сверху') : L('below', 'embaixo', 'abajo', 'снизу');
     // Three or more: numbered by where they sit, top to bottom, left to right.
     const order = twins.slice().sort((a, b) => a.top - b.top || a.left - b.left);
     return `#${order.indexOf(m) + 1}`;
@@ -292,7 +292,7 @@ const Settings = (() => {
         if (!options.some(([v]) => v === value)) options.push([value, String(value)]);
         for (const [v, text] of options) {
           const detected = field.detected && v !== 'Auto' && s.encoders.includes(v);
-          const o = el('option', '', detected ? `${text} · ${L('detected', 'detectado', 'detectado')}` : text);
+          const o = el('option', '', detected ? `${text} · ${L('detected', 'detectado', 'detectado', 'обнаружен')}` : text);
           o.value = String(v);
           o.selected = v === value;
           select.append(o);
@@ -319,7 +319,7 @@ const Settings = (() => {
       case 'path': {
         const shown = el('span', 'path' + (value ? '' : ' placeholder'), value || field.empty() || '');
         shown.title = shown.textContent;
-        const change = el('button', 'act small', L('Change', 'Alterar', 'Cambiar'));
+        const change = el('button', 'act small', L('Change', 'Alterar', 'Cambiar', 'Изменить'));
         change.type = 'button';
         change.addEventListener('click', () => post({ type: field.pick }));
         const parts = [shown, change];
@@ -352,7 +352,7 @@ const Settings = (() => {
       }
       case 'hotkey': {
         // The saved hotkey as the app names it on this keyboard; a new one as you pressed it.
-        const shown = !value ? L('Choose a key', 'Escolher tecla', 'Elegir tecla')
+        const shown = !value ? L('Choose a key', 'Escolher tecla', 'Elegir tecla', 'Выбрать клавишу')
           : value === (s.saved && s.saved[field.key])
             ? ((s.hotkeyLabels || {})[field.key] || value)
             : ((s.recordedLabels || {})[field.key] || value);
@@ -369,9 +369,9 @@ const Settings = (() => {
         }
         if (!field.optional || !value) return b;
         // An optional hotkey can go back to taking no key at all.
-        const remove = el('button', 'act small', L('Remove', 'Remover', 'Quitar'));
+        const remove = el('button', 'act small', L('Remove', 'Remover', 'Quitar', 'Убрать'));
         remove.type = 'button';
-        remove.setAttribute('aria-label', `${L('Remove', 'Remover', 'Quitar')}: ${field.label}`);
+        remove.setAttribute('aria-label', `${L('Remove', 'Remover', 'Quitar', 'Убрать')}: ${field.label}`);
         remove.addEventListener('click', () => { s.draft[field.key] = ''; s.refocus = field.key; changed(); render(); });
         return [b, remove];
       }
@@ -411,7 +411,7 @@ const Settings = (() => {
     stopListening();
     s.listening = { button, key: field.key, label: field.label, before: button.textContent };
     button.classList.add('listening');
-    button.textContent = L('Press keys…', 'Aperte as teclas…', 'Pulsa las teclas…');
+    button.textContent = L('Press keys…', 'Aperte as teclas…', 'Pulsa las teclas…', 'Нажмите клавиши…');
     // The tray lets go of its hotkeys meanwhile: one it holds would run its action and never get here.
     post({ type: 'hotkeyCaptureStart' });
   }
@@ -434,13 +434,13 @@ const Settings = (() => {
     const main = keyName(e);
     if (!main) return; // only modifiers so far
     if (!e.ctrlKey && !e.altKey && !e.shiftKey && !e.metaKey && !ALONE.test(main)) {
-      s.listening.button.textContent = L('Add Ctrl, Alt or Shift', 'Adicione Ctrl, Alt ou Shift', 'Añade Ctrl, Alt o Shift');
+      s.listening.button.textContent = L('Add Ctrl, Alt or Shift', 'Adicione Ctrl, Alt ou Shift', 'Añade Ctrl, Alt o Shift', 'Добавьте Ctrl, Alt или Shift');
       return;
     }
     const mods = [e.ctrlKey && 'Ctrl', e.altKey && 'Alt', e.shiftKey && 'Shift', e.metaKey && 'Win'].filter(Boolean);
     const combo = [...mods, main].join('+');
     if (COMMON.has(combo)) {
-      s.listening.button.textContent = L('Programs use that one: pick another', 'Os programas usam essa: escolha outra', 'Los programas usan esa: elige otra');
+      s.listening.button.textContent = L('Programs use that one: pick another', 'Os programas usam essa: escolha outra', 'Los programas usan esa: elige otra', 'Сочетание занято. Выберите другое');
       return;
     }
     // What the key prints ("´", "ç"), for people; the stored name is for Windows.
@@ -465,11 +465,11 @@ const Settings = (() => {
     const list = s.draft.profiles || (s.draft.profiles = []);
     if (list.length === 0) {
       box.append(el('div', 'empty-row', L('No game profiles. A profile changes clip length, sound or the microphone for one game, or records its session by itself.',
-        'Nenhum perfil de jogo. Um perfil muda a duração do clipe, o som ou o microfone de um jogo, ou grava a sessão sozinho.', 'Sin perfiles de juego. Un perfil cambia la duración del clip, el sonido o el micrófono para un juego, o graba su sesión por sí solo.')));
+        'Nenhum perfil de jogo. Um perfil muda a duração do clipe, o som ou o microfone de um jogo, ou grava a sessão sozinho.', 'Sin perfiles de juego. Un perfil cambia la duración del clip, el sonido o el micrófono para un juego, o graba su sesión por sí solo.', 'Профилей пока нет. Для каждой игры можно задать длину клипа, выбрать звук, настроить микрофон или включить автоматическую запись сеанса.')));
     } else {
       const head = el('div', 'profile profile-head');
-      head.append(el('span', '', L('GAME', 'JOGO', 'JUEGO')), el('span', '', L('LENGTH (S)', 'DURAÇÃO (S)', 'DURACIÓN (S)')), el('span', '', L('SOUND', 'SOM', 'SONIDO')),
-        el('span', '', L('MICROPHONE', 'MICROFONE', 'MICRÓFONO')), el('span', '', L('SESSION', 'SESSÃO', 'SESIÓN')), el('span'));
+      head.append(el('span', '', L('GAME', 'JOGO', 'JUEGO', 'ИГРА')), el('span', '', L('LENGTH (S)', 'DURAÇÃO (S)', 'DURACIÓN (S)', 'ДЛИНА (С)')), el('span', '', L('SOUND', 'SOM', 'SONIDO', 'ЗВУК')),
+        el('span', '', L('MICROPHONE', 'MICROFONE', 'MICRÓFONO', 'МИКРОФОН')), el('span', '', L('SESSION', 'SESSÃO', 'SESIÓN', 'СЕАНС')), el('span'));
       box.append(head);
     }
     const options = (select, pairs, value) => {
@@ -484,9 +484,9 @@ const Settings = (() => {
       const line = el('div', 'profile');
       const game = el('input', 'field');
       game.value = p.game || '';
-      game.placeholder = L('Game name', 'Nome do jogo', 'Nombre del juego');
+      game.placeholder = L('Game name', 'Nome do jogo', 'Nombre del juego', 'Название игры');
       game.setAttribute('list', 'games-list');
-      game.setAttribute('aria-label', L('Game', 'Jogo', 'Juego'));
+      game.setAttribute('aria-label', L('Game', 'Jogo', 'Juego', 'Игра'));
       game.addEventListener('input', () => { p.game = game.value; changed(); });
 
       const length = el('input', 'field');
@@ -495,7 +495,7 @@ const Settings = (() => {
       length.max = 600;
       length.placeholder = String(s.draft.clipSeconds);
       length.value = p.clipSeconds ?? '';
-      length.setAttribute('aria-label', L('Clip length', 'Duração do clipe', 'Duración del clip'));
+      length.setAttribute('aria-label', L('Clip length', 'Duração do clipe', 'Duración del clip', 'Длина клипа'));
       length.addEventListener('input', () => {
         if (length.value === '') delete p.clipSeconds; else p.clipSeconds = Math.round(Number(length.value));
         changed();
@@ -507,26 +507,26 @@ const Settings = (() => {
       });
 
       const sound = el('select', 'field');
-      sound.setAttribute('aria-label', L('Sound', 'Som', 'Sonido'));
-      options(sound, [['', L('Default', 'Padrão', 'Predeterminada')], ['System', L('Everything', 'Tudo', 'Todo')], ['GameOnly', L('Game only', 'Só o jogo', 'Solo el juego')]], p.audioSource || '');
+      sound.setAttribute('aria-label', L('Sound', 'Som', 'Sonido', 'Звук'));
+      options(sound, [['', L('Default', 'Padrão', 'Predeterminada', 'По умолчанию')], ['System', L('Everything', 'Tudo', 'Todo', 'Все звуки')], ['GameOnly', L('Game only', 'Só o jogo', 'Solo el juego', 'Только игра')]], p.audioSource || '');
       sound.addEventListener('change', () => {
         if (sound.value === '') delete p.audioSource; else p.audioSource = sound.value;
         changed();
       });
 
       const mic = el('select', 'field');
-      mic.setAttribute('aria-label', L('Microphone', 'Microfone', 'Micrófono'));
-      options(mic, [['', L('Default', 'Padrão', 'Predeterminada')], ['true', L('Muted', 'Mudo', 'Silenciado')], ['false', L('Not muted', 'Ativo', 'Activo')]], p.muteMicrophone === undefined || p.muteMicrophone === null ? '' : String(p.muteMicrophone));
+      mic.setAttribute('aria-label', L('Microphone', 'Microfone', 'Micrófono', 'Микрофон'));
+      options(mic, [['', L('Default', 'Padrão', 'Predeterminada', 'По умолчанию')], ['true', L('Muted', 'Mudo', 'Silenciado', 'Выключен')], ['false', L('Not muted', 'Ativo', 'Activo', 'Включён')]], p.muteMicrophone === undefined || p.muteMicrophone === null ? '' : String(p.muteMicrophone));
       mic.addEventListener('change', () => {
         if (mic.value === '') delete p.muteMicrophone; else p.muteMicrophone = mic.value === 'true';
         changed();
       });
 
       const session = el('select', 'field');
-      session.setAttribute('aria-label', L('Session recording', 'Gravação da sessão', 'Grabación de la sesión'));
+      session.setAttribute('aria-label', L('Session recording', 'Gravação da sessão', 'Grabación de la sesión', 'Запись сеанса'));
       session.title = L('Automatic records from when the game opens until it closes. The session key still stops it.',
-        'Automática grava de quando o jogo abre até ele fechar. A tecla da sessão continua parando.', 'Automática graba desde que se abre el juego hasta que se cierra. La tecla de sesión sigue deteniéndola.');
-      options(session, [['', L('By key', 'Pela tecla', 'Con la tecla')], ['true', L('Automatic', 'Automática', 'Automática')]], p.autoSession ? 'true' : '');
+        'Automática grava de quando o jogo abre até ele fechar. A tecla da sessão continua parando.', 'Automática graba desde que se abre el juego hasta que se cierra. La tecla de sesión sigue deteniéndola.', 'Автоматическая запись идёт от запуска игры до выхода. Её можно остановить горячей клавишей записи сеанса.');
+      options(session, [['', L('By key', 'Pela tecla', 'Con la tecla', 'По клавише')], ['true', L('Automatic', 'Automática', 'Automática', 'Автоматически')]], p.autoSession ? 'true' : '');
       session.addEventListener('change', () => {
         if (session.value === '') delete p.autoSession; else p.autoSession = true;
         changed();
@@ -534,14 +534,14 @@ const Settings = (() => {
 
       const remove = el('button', 'icon');
       remove.type = 'button';
-      remove.setAttribute('aria-label', L(`Remove ${p.game || 'profile'}`, `Remover ${p.game || 'perfil'}`, `Quitar ${p.game || 'perfil'}`));
+      remove.setAttribute('aria-label', L(`Remove ${p.game || 'profile'}`, `Remover ${p.game || 'perfil'}`, `Quitar ${p.game || 'perfil'}`, `Удалить профиль ${p.game || ''}`));
       remove.append(icon('<path d="M6 6l12 12M18 6L6 18"/>'));
       remove.addEventListener('click', () => { list.splice(i, 1); changed(); render(); });
 
       line.append(game, length, sound, mic, session, remove);
       box.append(line);
     });
-    const add = el('button', 'act small', L('Add a game', 'Adicionar um jogo', 'Añadir un juego'));
+    const add = el('button', 'act small', L('Add a game', 'Adicionar um jogo', 'Añadir un juego', 'Добавить игру'));
     add.type = 'button';
     add.addEventListener('click', () => {
       list.push({ game: '' });
@@ -563,7 +563,7 @@ const Settings = (() => {
     const scroll = $('settings').scrollTop;
     form.replaceChildren();
     if (!s.draft) {
-      form.append(el('p', 'muted', s.unreadable || L('Loading…', 'Carregando…', 'Cargando…')));
+      form.append(el('p', 'muted', s.unreadable || L('Loading…', 'Carregando…', 'Cargando…', 'Загрузка…')));
       $('savebar').hidden = true;
       return;
     }
@@ -575,7 +575,7 @@ const Settings = (() => {
       for (const field of section.fields || []) card.append(row(field, control(field)));
       if (section.more) {
         const more = el('details', 'more');
-        more.append(el('summary', '', L('Encoder options', 'Opções do encoder', 'Opciones del encoder')));
+        more.append(el('summary', '', L('Encoder options', 'Opções do encoder', 'Opciones del encoder', 'Выбор кодировщика')));
         for (const field of section.more) more.append(row(field, control(field)));
         card.append(more);
       }
@@ -590,20 +590,20 @@ const Settings = (() => {
   function badge(status) {
     s.status = status || null;
     const box = $('badge');
-    let text = L('NOT RUNNING', 'DESLIGADO', 'APAGADO');
+    let text = L('NOT RUNNING', 'DESLIGADO', 'APAGADO', 'НЕ ЗАПУЩЕНО');
     let kind = '';
     if (status) {
       switch (status.state) {
         case 'Recording':
-          text = ['REC', status.encoder, status.fps ? `${status.fps} FPS` : null].filter(Boolean).join(' · ');
+          text = [lang === 'ru' ? 'ЗАПИСЬ' : 'REC', status.encoder, status.fps ? `${status.fps} ${lang === 'ru' ? 'кадр/с' : 'FPS'}` : null].filter(Boolean).join(' · ');
           kind = 'rec';
           break;
-        case 'WaitingForDesktop': text = L('PAUSED · SCREEN LOCKED', 'PAUSADO · TELA BLOQUEADA', 'PAUSADO · PANTALLA BLOQUEADA'); kind = 'wait'; break;
-        case 'Paused': text = L('PAUSED', 'PAUSADO', 'PAUSADO'); kind = 'wait'; break;
-        case 'Probing': text = L('DETECTING ENCODER', 'DETECTANDO ENCODER', 'DETECTANDO ENCODER'); kind = 'wait'; break;
-        case 'Stopped': text = L('NOT RECORDING', 'SEM GRAVAR', 'SIN GRABAR'); break;
-        case 'Restarting': text = L('RESTARTING', 'REINICIANDO', 'REINICIANDO'); kind = 'wait'; break;
-        default: text = L('STARTING', 'INICIANDO', 'INICIANDO'); kind = 'wait'; break;
+        case 'WaitingForDesktop': text = L('PAUSED · SCREEN LOCKED', 'PAUSADO · TELA BLOQUEADA', 'PAUSADO · PANTALLA BLOQUEADA', 'ПАУЗА · ЭКРАН ЗАБЛОКИРОВАН'); kind = 'wait'; break;
+        case 'Paused': text = L('PAUSED', 'PAUSADO', 'PAUSADO', 'ПАУЗА'); kind = 'wait'; break;
+        case 'Probing': text = L('DETECTING ENCODER', 'DETECTANDO ENCODER', 'DETECTANDO ENCODER', 'ПОИСК КОДИРОВЩИКА'); kind = 'wait'; break;
+        case 'Stopped': text = L('NOT RECORDING', 'SEM GRAVAR', 'SIN GRABAR', 'ЗАПИСЬ НЕ ИДЁТ'); break;
+        case 'Restarting': text = L('RESTARTING', 'REINICIANDO', 'REINICIANDO', 'ПЕРЕЗАПУСК'); kind = 'wait'; break;
+        default: text = L('STARTING', 'INICIANDO', 'INICIANDO', 'ЗАПУСК'); kind = 'wait'; break;
       }
     }
     box.className = `badge mono ${kind}`;
@@ -636,7 +636,7 @@ const Settings = (() => {
   // The page's language changed (or the page just opened): the badge and the form are built again,
   // keeping any edits in progress.
   function translate() {
-    if (s.status === undefined) $('badge-text').textContent = L('CHECKING', 'VERIFICANDO', 'VERIFICANDO');
+    if (s.status === undefined) $('badge-text').textContent = L('CHECKING', 'VERIFICANDO', 'VERIFICANDO', 'ПРОВЕРКА');
     else badge(s.status);
     render();
   }
@@ -661,8 +661,8 @@ const Settings = (() => {
     const seen = new Set();
     for (const p of s.draft.profiles || []) {
       const name = (p.game || '').trim().toLowerCase();
-      if (!name) return L('Give each game profile a name, or remove it.', 'Dê um nome a cada perfil de jogo ou remova-o.', 'Dale un nombre a cada perfil de juego o quítalo.');
-      if (seen.has(name)) return L(`There are two profiles for ${p.game.trim()}. Keep one.`, `Há dois perfis para ${p.game.trim()}. Mantenha um.`, `Hay dos perfiles para ${p.game.trim()}. Conserva uno.`);
+      if (!name) return L('Give each game profile a name, or remove it.', 'Dê um nome a cada perfil de jogo ou remova-o.', 'Dale un nombre a cada perfil de juego o quítalo.', 'Укажите игру для каждого профиля или удалите пустые профили.');
+      if (seen.has(name)) return L(`There are two profiles for ${p.game.trim()}. Keep one.`, `Há dois perfis para ${p.game.trim()}. Mantenha um.`, `Hay dos perfiles para ${p.game.trim()}. Conserva uno.`, `Для игры ${p.game.trim()} есть два профиля. Оставьте один.`);
       seen.add(name);
     }
     return null;
@@ -707,7 +707,7 @@ const Settings = (() => {
         s.draft = clone(message.config);
         changed();
         render();
-        toast(L('Backup loaded. Check it and save.', 'Backup carregado. Confira e salve.', 'Copia cargada. Revísala y guarda.'));
+        toast(L('Backup loaded. Check it and save.', 'Backup carregado. Confira e salve.', 'Copia cargada. Revísala y guarda.', 'Копия загружена. Проверьте настройки и сохраните их.'));
         return true;
       case 'picked':
         s.draft[message.op] = message.path;
@@ -730,7 +730,7 @@ const Settings = (() => {
         s.recordedLabels = {};
         s.confirming = false;
         render();
-        toast(L('Settings saved', 'Configurações salvas', 'Configuración guardada'));
+        toast(L('Settings saved', 'Configurações salvas', 'Configuración guardada', 'Настройки сохранены'));
         return true;
       case 'error':
         if (message.op === 'settings') {
@@ -745,7 +745,7 @@ const Settings = (() => {
         $('s-save').classList.remove('busy');
         s.confirming = false;
         updateBar();
-        toast(message.message || L('Settings not saved.', 'Configurações não salvas.', 'Configuración no guardada.'), true);
+        toast(message.message || L('Settings not saved.', 'Configurações não salvas.', 'Configuración no guardada.', 'Настройки не сохранены.'), true);
         return true;
     }
     return false;

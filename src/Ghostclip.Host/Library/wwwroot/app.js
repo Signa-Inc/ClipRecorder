@@ -8,7 +8,7 @@ const $ = id => document.getElementById(id);
 const MIN_RANGE = 0.5;
 
 // Язык приходит при открытии галереи и при изменении настроек.
-// Texts built here carry every translation where they are used: L('Settings', 'Configurações', 'Configuración').
+// Texts built here carry every translation where they are used: L('Settings', 'Configurações', 'Configuración', 'Настройки').
 function knownLang(code) { return code === 'pt' || code === 'es' || code === 'ru' ? code : 'en'; }
 let lang = knownLang(new URLSearchParams(location.search).get('lang'));
 
@@ -43,20 +43,20 @@ document.documentElement.addEventListener('pointerleave', () => {
   document.documentElement.style.setProperty('--mx', '-1000px');
   document.documentElement.style.setProperty('--my', '-1000px');
 });
-function L(en, pt, es, ru = en) { return lang === 'ru' ? ru : lang === 'pt' ? pt : lang === 'es' ? es : en; }
+function L(en, pt, es, ru) { return lang === 'ru' ? ru : lang === 'pt' ? pt : lang === 'es' ? es : en; }
 
 // The page's fixed texts: English is what the HTML carries, the others sit next to it in data-pt and data-es,
-// data-pt-label (aria-label), data-pt-placeholder and data-pt-title, and the same for es. Never on an element code rewrites.
+// data-pt-label (aria-label), data-pt-placeholder and data-pt-title, and the same for es and ru. Never on an element code rewrites.
 function translatePage() {
-  document.documentElement.lang = L('en', 'pt-BR', 'es');
+  document.documentElement.lang = L('en', 'pt-BR', 'es', 'ru');
   for (const node of document.querySelectorAll('[data-pt]')) {
     if (node.dataset.en === undefined) node.dataset.en = node.textContent;
-    node.textContent = L(node.dataset.en, node.dataset.pt, node.dataset.es);
+    node.textContent = L(node.dataset.en, node.dataset.pt, node.dataset.es, node.dataset.ru);
   }
   for (const [name, attribute] of [['Label', 'aria-label'], ['Placeholder', 'placeholder'], ['Title', 'title']]) {
     for (const node of document.querySelectorAll(`[data-pt-${name.toLowerCase()}]`)) {
       if (node.dataset['en' + name] === undefined) node.dataset['en' + name] = node.getAttribute(attribute);
-      node.setAttribute(attribute, L(node.dataset['en' + name], node.dataset['pt' + name], node.dataset['es' + name]));
+      node.setAttribute(attribute, L(node.dataset['en' + name], node.dataset['pt' + name], node.dataset['es' + name], node.dataset['ru' + name]));
     }
   }
 }
@@ -70,10 +70,12 @@ function setLanguage(next) {
     renderGrid();
   }
   if (state.current) setupTimeline();
+  showCost(state.cost);
   Settings.translate();
 }
 
 const state = {
+  cost: null,
   since: 'all',     // all, today, or a number of days
   clips: [],
   listed: false,         // the first list arrived
@@ -111,7 +113,7 @@ function fmtTime(seconds) {
 
 function fmtSize(bytes) {
   const mb = bytes / 1024 / 1024;
-  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} GB` : `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} MB`;
+  return mb >= 1024 ? `${(mb / 1024).toFixed(1)} ${lang === 'ru' ? 'ГБ' : 'GB'}` : `${mb >= 100 ? Math.round(mb) : mb.toFixed(1)} ${lang === 'ru' ? 'МБ' : 'MB'}`;
 }
 
 function savedDate(clip) { return new Date(clip.saved); }
@@ -120,11 +122,11 @@ function dayLabel(date) {
   const today = new Date();
   const start = d => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const days = Math.round((start(today) - start(date)) / 86400000);
-  if (days === 0) return L('TODAY', 'HOJE', 'HOY');
-  if (days === 1) return L('YESTERDAY', 'ONTEM', 'AYER');
+  if (days === 0) return L('TODAY', 'HOJE', 'HOY', 'СЕГОДНЯ');
+  if (days === 1) return L('YESTERDAY', 'ONTEM', 'AYER', 'ВЧЕРА');
   const options = { month: 'short', day: 'numeric' };
   if (date.getFullYear() !== today.getFullYear()) options.year = 'numeric';
-  return date.toLocaleDateString(L('en-US', 'pt-BR', 'es-419'), options).toUpperCase();
+  return date.toLocaleDateString(L('en-US', 'pt-BR', 'es-419', 'ru-RU'), options).toUpperCase();
 }
 
 function clockLabel(date) { return `${pad(date.getHours())}:${pad(date.getMinutes())}`; }
@@ -141,17 +143,17 @@ function codecLabel(codec) {
 
 // Track names as saving wrote them; clips cached before names were read only know how many there are.
 function tracksLabel(meta) {
-  const names = { Game: L('GAME', 'JOGO', 'JUEGO'), Microphone: 'MIC', Discord: 'DISCORD' };
+  const names = { Game: L('GAME', 'JOGO', 'JUEGO', 'ИГРА'), Microphone: lang === 'ru' ? 'МИКРОФОН' : 'MIC', Discord: 'DISCORD' };
   if (meta.audioTitles && meta.audioTitles.length) return meta.audioTitles.map(t => names[t] || t.toUpperCase()).join(' + ');
   const count = meta.audioTracks;
-  return count >= 2 ? L('GAME + MIC', 'JOGO + MIC', 'JUEGO + MIC') : count === 1 ? L('GAME', 'JOGO', 'JUEGO') : L('NO AUDIO', 'SEM ÁUDIO', 'SIN AUDIO');
+  return count >= 2 ? L('GAME + MIC', 'JOGO + MIC', 'JUEGO + MIC', 'ИГРА + МИКРОФОН') : count === 1 ? L('GAME', 'JOGO', 'JUEGO', 'ИГРА') : L('NO AUDIO', 'SEM ÁUDIO', 'SIN AUDIO', 'БЕЗ ЗВУКА');
 }
 
 // One name per track, for choosing among them. A clip with unnamed tracks only says how many it has.
 function trackNames(meta) {
-  const names = { Game: L('GAME', 'JOGO', 'JUEGO'), Microphone: 'MIC', Discord: 'DISCORD' };
+  const names = { Game: L('GAME', 'JOGO', 'JUEGO', 'ИГРА'), Microphone: lang === 'ru' ? 'МИКРОФОН' : 'MIC', Discord: 'DISCORD' };
   if (meta.audioTitles && meta.audioTitles.length) return meta.audioTitles.map(t => names[t] || t.toUpperCase());
-  return Array.from({ length: meta.audioTracks || 0 }, (_, i) => L(`TRACK ${i + 1}`, `FAIXA ${i + 1}`, `PISTA ${i + 1}`));
+  return Array.from({ length: meta.audioTracks || 0 }, (_, i) => L(`TRACK ${i + 1}`, `FAIXA ${i + 1}`, `PISTA ${i + 1}`, `ДОРОЖКА ${i + 1}`));
 }
 
 function el(tag, className, text) {
@@ -188,14 +190,19 @@ function copyTag(name) {
   const kind = (/_(discord|vertical|joined|slow|fast|cut|muted)(_\d+)?\.mp4$/i.exec(name) || [])[1];
   switch ((kind || '').toLowerCase()) {
     case 'discord': return 'DISCORD';
-    case 'vertical': return 'VERTICAL';
-    case 'joined': return L('JOINED', 'JUNTOS', 'UNIDOS');
-    case 'slow': return L('SLOW', 'LENTO', 'LENTO');
-    case 'fast': return L('FAST', 'ACELERADO', 'ACELERADO');
-    case 'cut': return L('CUT OUT', 'SEM TRECHO', 'SIN TRAMO');
-    case 'muted': return L('MUTED', 'SILENCIADO', 'SILENCIADO');
-    default: return L('TRIM', 'CORTE', 'RECORTE');
+    case 'vertical': return lang === 'ru' ? 'ВЕРТИКАЛЬНО' : 'VERTICAL';
+    case 'joined': return L('JOINED', 'JUNTOS', 'UNIDOS', 'ОБЪЕДИНЕНО');
+    case 'slow': return L('SLOW', 'LENTO', 'LENTO', 'ЗАМЕДЛЕНО');
+    case 'fast': return L('FAST', 'ACELERADO', 'ACELERADO', 'УСКОРЕНО');
+    case 'cut': return L('CUT OUT', 'SEM TRECHO', 'SIN TRAMO', 'ВЫРЕЗАНО');
+    case 'muted': return L('MUTED', 'SILENCIADO', 'SILENCIADO', 'БЕЗ ЗВУКА');
+    default: return L('TRIM', 'CORTE', 'RECORTE', 'ОБРЕЗКА');
   }
+}
+
+// The folder name is also used as an identifier. Only localize the displayed label.
+function displayGame(game) {
+  return lang === 'ru' && game === 'Desktop' ? 'Рабочий стол' : game;
 }
 
 // Library view
@@ -281,9 +288,9 @@ function renderSidebar() {
   };
   const favorites = state.clips.filter(c => c.favorite);
   const bytes = state.clips.reduce((sum, c) => sum + c.bytes, 0);
-  row(L('All clips', 'Todos os clipes', 'Todos los clips'), state.clips.length, null, false, bytes);
-  row(L('★ Favorites', '★ Favoritos', '★ Favoritos'), favorites.length, null, true, favorites.reduce((sum, c) => sum + c.bytes, 0));
-  for (const [game, count] of games) row(game, count, game, false, sizes.get(game));
+  row(L('All clips', 'Todos os clipes', 'Todos los clips', 'Все клипы'), state.clips.length, null, false, bytes);
+  row(L('★ Favorites', '★ Favoritos', '★ Favoritos', '★ Избранное'), favorites.length, null, true, favorites.reduce((sum, c) => sum + c.bytes, 0));
+  for (const [game, count] of games) row(displayGame(game), count, game, false, sizes.get(game));
 
   $('total').textContent = state.clips.length ? fmtSize(bytes) : '';
 }
@@ -329,7 +336,7 @@ function renderCard(clip) {
   pick.type = 'button';
   pick.setAttribute('role', 'checkbox');
   pick.setAttribute('aria-checked', String(selected.has(clip.path)));
-  pick.setAttribute('aria-label', L(`Select ${fileName(clip.path)}`, `Selecionar ${fileName(clip.path)}`, `Seleccionar ${fileName(clip.path)}`));
+  pick.setAttribute('aria-label', L(`Select ${fileName(clip.path)}`, `Selecionar ${fileName(clip.path)}`, `Seleccionar ${fileName(clip.path)}`, `Выбрать ${fileName(clip.path)}`));
   pick.append(icon('<path d="M5 12l5 5 9-10"/>'));
   pick.addEventListener('click', e => { e.stopPropagation(); togglePick(clip.path, e.shiftKey); });
   thumb.append(pick);
@@ -341,14 +348,14 @@ function renderCard(clip) {
       card.dataset.gif = url;
       gifObserver.observe(card);
     } else {
-      thumb.append(el('span', 'tag', L('SCREENSHOT', 'PRINT', 'CAPTURA')));
+      thumb.append(el('span', 'tag', L('SCREENSHOT', 'PRINT', 'CAPTURA', 'СНИМОК')));
       thumb.style.backgroundImage = `url("${url}")`;
     }
   } else if (clip.derived) {
     const name = fileName(clip.path);
     thumb.append(el('span', 'tag', copyTag(name)));
   } else if (clip.bookmarks) {
-    thumb.append(el('span', 'tag', L(`SESSION · ${clip.bookmarks.length} ◆`, `SESSÃO · ${clip.bookmarks.length} ◆`, `SESIÓN · ${clip.bookmarks.length} ◆`)));
+    thumb.append(el('span', 'tag', L(`SESSION · ${clip.bookmarks.length} ◆`, `SESSÃO · ${clip.bookmarks.length} ◆`, `SESIÓN · ${clip.bookmarks.length} ◆`, `ЗАПИСЬ СЕАНСА · ${clip.bookmarks.length} ◆`)));
   }
   if (clip.favorite) {
     const star = el('span', 'star');
@@ -364,15 +371,15 @@ function renderCard(clip) {
     b.addEventListener('click', e => { e.stopPropagation(); post({ ...message, path: clip.path }); });
     quick.append(b);
   };
-  quickButton(ICON_STAR, clip.favorite ? L('Remove from favorites', 'Tirar dos favoritos', 'Quitar de favoritos') : L('Add to favorites', 'Adicionar aos favoritos', 'Añadir a favoritos'),
+  quickButton(ICON_STAR, clip.favorite ? L('Remove from favorites', 'Tirar dos favoritos', 'Quitar de favoritos', 'Убрать из избранного') : L('Add to favorites', 'Adicionar aos favoritos', 'Añadir a favoritos', 'В избранное'),
     { type: 'favorite', favorite: !clip.favorite }, clip.favorite ? 'fav' : '');
-  quickButton(ICON_COPY, L('Copy file', 'Copiar arquivo', 'Copiar archivo'), { type: 'copy' });
-  quickButton(ICON_FOLDER, L('Show in folder', 'Mostrar na pasta', 'Mostrar en la carpeta'), { type: 'reveal' });
+  quickButton(ICON_COPY, L('Copy file', 'Copiar arquivo', 'Copiar archivo', 'Копировать файл'), { type: 'copy' });
+  quickButton(ICON_FOLDER, L('Show in folder', 'Mostrar na pasta', 'Mostrar en la carpeta', 'Показать в папке'), { type: 'reveal' });
   thumb.append(quick);
 
   const text = el('div', 'card-text');
   const date = savedDate(clip);
-  text.append(el('div', 'card-title', state.game === null ? clip.game : stem(clip.path)),
+  text.append(el('div', 'card-title', state.game === null ? displayGame(clip.game) : stem(clip.path)),
     el('div', 'card-sub', `${state.sort === 'largest' || state.sort === 'longest' ? `${dayLabel(date)} · ` : ''}${clockLabel(date)} · ${fmtSize(clip.bytes)}`));
   if (clip.tags && clip.tags.length) {
     const tags = el('div', 'card-tags', clip.tags.join(' · '));
@@ -576,11 +583,19 @@ function askToDeleteClip(clip) {
     title: clip.image
       ? L('Delete this screenshot?', 'Apagar esta captura?', '¿Eliminar esta captura?', 'Удалить скриншот?')
       : L('Delete this video?', 'Apagar este vídeo?', '¿Eliminar este vídeo?', 'Удалить видео?'),
-    text: `${clip.game} · ${stem(clip.path)}\n${inBin()}${favorite}`,
+    text: `${displayGame(clip.game)} · ${stem(clip.path)}\n${inBin()}${favorite}`,
     picture: pictureOf(clip),
     yes: () => deleteClip(clip.path),
   });
 }
+
+function ruPlural(n, one, few, many) {
+  if (n % 100 >= 11 && n % 100 <= 14) return many;
+  if (n % 10 === 1) return one;
+  return [2, 3, 4].includes(n % 10) ? few : many;
+}
+
+function ruFiles(n) { return ruPlural(n, 'файл', 'файла', 'файлов'); }
 
 function askToDeleteSelection() {
   const clips = selectedClips();
@@ -588,9 +603,7 @@ function askToDeleteSelection() {
   const paths = [...selected];
   const count = paths.length;
   const favorites = clips.filter(c => c.favorite).length;
-  // Русский счёт: 1 файл, 2 файла, 5 файлов.
-  const files = count % 10 === 1 && count % 100 !== 11 ? 'файл'
-    : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? 'файла' : 'файлов';
+  const files = ruFiles(count);
   const also = favorites === 0 ? '' : '\n' + L(`Favorites among them: ${favorites}.`, `Favoritos entre eles: ${favorites}.`,
     `Favoritos entre ellos: ${favorites}.`, `Из них в избранном: ${favorites}.`);
   ask({
@@ -612,7 +625,7 @@ function askAboutOriginal(path) {
   if (!clip || askYes) return;
   ask({
     title: L('Delete the original video?', 'Apagar o vídeo original?', '¿Eliminar el vídeo original?', 'Удалить исходное видео?'),
-    text: `${clip.game} · ${stem(clip.path)}\n` + L('The trimmed copy is saved.', 'O corte já está salvo.', 'El recorte ya está guardado.', 'Обрезанная копия уже сохранена.')
+    text: `${displayGame(clip.game)} · ${stem(clip.path)}\n` + L('The trimmed copy is saved.', 'O corte já está salvo.', 'El recorte ya está guardado.', 'Обрезанная копия уже сохранена.')
       + ` ${inBin()}`,
     picture: pictureOf(clip),
     yes: () => deleteClip(clip.path),
@@ -649,14 +662,14 @@ function openCardMenu(clip, x, y) {
     return b;
   };
   menu.replaceChildren(
-    item(L('Open', 'Abrir', 'Abrir'), () => openClip(clip.path)),
-    item(L('Copy file', 'Copiar arquivo', 'Copiar archivo'), () => post({ type: 'copy', path: clip.path })),
-    item(clip.favorite ? L('Remove from favorites', 'Tirar dos favoritos', 'Quitar de favoritos') : L('Add to favorites', 'Adicionar aos favoritos', 'Añadir a favoritos'), () => favoriteClip(clip)),
-    item(L('Rename', 'Renomear', 'Renombrar'), () => renameClip(clip)),
-    item(L('Change game', 'Mudar de jogo', 'Cambiar de juego'), () => askForGame(clip)),
-    item(L('Show in folder', 'Mostrar na pasta', 'Mostrar en la carpeta'), () => post({ type: 'reveal', path: clip.path })),
-    item(selected.has(clip.path) ? L('Unselect', 'Tirar da seleção', 'Quitar de la selección') : L('Select', 'Selecionar', 'Seleccionar'), () => togglePick(clip.path, false)),
-    item(L('Delete', 'Apagar', 'Eliminar'), () => askToDelete(clip), 'danger'),
+    item(L('Open', 'Abrir', 'Abrir', 'Открыть'), () => openClip(clip.path)),
+    item(L('Copy file', 'Copiar arquivo', 'Copiar archivo', 'Копировать файл'), () => post({ type: 'copy', path: clip.path })),
+    item(clip.favorite ? L('Remove from favorites', 'Tirar dos favoritos', 'Quitar de favoritos', 'Убрать из избранного') : L('Add to favorites', 'Adicionar aos favoritos', 'Añadir a favoritos', 'В избранное'), () => favoriteClip(clip)),
+    item(L('Rename', 'Renomear', 'Renombrar', 'Переименовать'), () => renameClip(clip)),
+    item(L('Change game', 'Mudar de jogo', 'Cambiar de juego', 'Сменить игру'), () => askForGame(clip)),
+    item(L('Show in folder', 'Mostrar na pasta', 'Mostrar en la carpeta', 'Показать в папке'), () => post({ type: 'reveal', path: clip.path })),
+    item(selected.has(clip.path) ? L('Unselect', 'Tirar da seleção', 'Quitar de la selección', 'Снять выделение') : L('Select', 'Selecionar', 'Seleccionar', 'Выбрать'), () => togglePick(clip.path, false)),
+    item(L('Delete', 'Apagar', 'Eliminar', 'Удалить'), () => askToDelete(clip), 'danger'),
   );
   menu.hidden = false;
   // Inside the window, whichever corner the card is in.
@@ -691,34 +704,34 @@ document.addEventListener('keydown', e => {
 function keysOpen() { return !$('keys-panel').hidden; }
 
 function showKeys() {
-  $('keys-title').textContent = L('Keys', 'Teclas', 'Teclas');
+  $('keys-title').textContent = L('Keys', 'Teclas', 'Teclas', 'Клавиши');
   const groups = [
-    [L('PLAYER', 'PLAYER', 'REPRODUCTOR'), [
-      [L('Space', 'Espaço', 'Espacio'), L('Play or pause', 'Tocar ou pausar', 'Reproducir o pausar')],
-      ['← →', L('Go back or ahead 5 seconds', 'Voltar ou avançar 5 segundos', 'Retroceder o avanzar 5 segundos')],
-      ['Shift + ← →', L('Go back or ahead 1 second', 'Voltar ou avançar 1 segundo', 'Retroceder o avanzar 1 segundo')],
-      [', .', L('One frame back or ahead', 'Um quadro para trás ou para a frente', 'Un fotograma atrás o adelante')],
-      ['I O', L('Mark the start and end of the trim', 'Marcar o início e o fim do corte', 'Marcar el inicio y el fin del recorte')],
-      ['< >', L('Slower or faster', 'Mais devagar ou mais rápido', 'Más lento o más rápido')],
-      ['N P', L('Next or previous clip', 'Próximo clipe ou anterior', 'Clip siguiente o anterior')],
-      ['B', L('Next bookmark or loud moment, with Shift the previous', 'Próximo marcador ou pico de som, com Shift o anterior', 'Marcador o pico de sonido siguiente, con Shift el anterior')],
-      ['M', L('Mute', 'Silenciar', 'Silenciar')],
-      ['Ctrl + C', L('Copy it to paste in Discord: the trim marks, or all of it', 'Copiar para colar no Discord: o trecho marcado, ou tudo', 'Copiarlo para pegar en Discord: el tramo marcado, o todo')],
-      ['F', L('Full screen', 'Tela cheia', 'Pantalla completa')],
+    [L('PLAYER', 'PLAYER', 'REPRODUCTOR', 'ПЛЕЕР'), [
+      [L('Space', 'Espaço', 'Espacio', 'Пробел'), L('Play or pause', 'Tocar ou pausar', 'Reproducir o pausar', 'Воспроизвести или поставить на паузу')],
+      ['← →', L('Go back or ahead 5 seconds', 'Voltar ou avançar 5 segundos', 'Retroceder o avanzar 5 segundos', 'На 5 секунд назад или вперёд')],
+      ['Shift + ← →', L('Go back or ahead 1 second', 'Voltar ou avançar 1 segundo', 'Retroceder o avanzar 1 segundo', 'На секунду назад или вперёд')],
+      [', .', L('One frame back or ahead', 'Um quadro para trás ou para a frente', 'Un fotograma atrás o adelante', 'На кадр назад или вперёд')],
+      ['I O', L('Mark the start and end of the trim', 'Marcar o início e o fim do corte', 'Marcar el inicio y el fin del recorte', 'Отметить начало и конец обрезки')],
+      ['< >', L('Slower or faster', 'Mais devagar ou mais rápido', 'Más lento o más rápido', 'Медленнее или быстрее')],
+      ['N P', L('Next or previous clip', 'Próximo clipe ou anterior', 'Clip siguiente o anterior', 'Следующий или предыдущий клип')],
+      ['B', L('Next bookmark or loud moment, with Shift the previous', 'Próximo marcador ou pico de som, com Shift o anterior', 'Marcador o pico de sonido siguiente, con Shift el anterior', 'К следующей закладке или громкому моменту, с Shift к предыдущему')],
+      ['M', L('Mute', 'Silenciar', 'Silenciar', 'Выключить звук')],
+      ['Ctrl + C', L('Copy it to paste in Discord: the trim marks, or all of it', 'Copiar para colar no Discord: o trecho marcado, ou tudo', 'Copiarlo para pegar en Discord: el tramo marcado, o todo', 'Копировать выделенный фрагмент или весь клип для вставки в Discord')],
+      ['F', L('Full screen', 'Tela cheia', 'Pantalla completa', 'На весь экран')],
       ['Delete', L('Delete the clip, after asking', 'Apagar o clipe, com confirmação', 'Eliminar el clip, con confirmación', 'Удалить, сначала спросит')],
-      ['+ − 0', L('Zoom the timeline in, out, or back to all of it; the wheel does too', 'Aproximar a linha do tempo, afastar ou voltar ao todo; a roda do mouse também', 'Acercar la línea de tiempo, alejarla o volver al total; la rueda del ratón también')],
+      ['+ − 0', L('Zoom the timeline in, out, or back to all of it; the wheel does too', 'Aproximar a linha do tempo, afastar ou voltar ao todo; a roda do mouse também', 'Acercar la línea de tiempo, alejarla o volver al total; la rueda del ratón también', 'Приблизить, отдалить или показать всю шкалу времени. Можно также крутить колёсико мыши')],
       ['Esc · Backspace', L('Back to the library', 'Voltar para a biblioteca', 'Volver a la biblioteca', 'Назад в галерею')],
     ]],
-    [L('LIBRARY', 'BIBLIOTECA', 'BIBLIOTECA'), [
-      ['Enter', L('Open the clip in focus', 'Abrir o clipe em foco', 'Abrir el clip en foco')],
-      [L('Space', 'Espaço', 'Espacio'), L('Select it', 'Selecionar', 'Seleccionarlo')],
-      ['F2', L('Rename it', 'Renomear', 'Renombrarlo')],
-      ['Ctrl + C', L('Copy it to paste in Discord', 'Copiar para colar no Discord', 'Copiarlo para pegar en Discord')],
-      ['F', L('Add it to favorites, or remove it', 'Adicionar aos favoritos ou tirar', 'Añadirlo a favoritos o quitarlo')],
-      ['Delete', L('Ask about sending it to the Recycle Bin', 'Perguntar se manda para a Lixeira', 'Preguntar si se envía a la Papelera')],
-      ['Ctrl + A', L('Select everything on screen', 'Selecionar tudo o que está na tela', 'Seleccionar todo lo que está en pantalla')],
-      ['Shift + F10', L('The menu of the clip in focus', 'O menu do clipe em foco', 'El menú del clip en foco')],
-      ['Esc', L('Clear the selection', 'Limpar a seleção', 'Borrar la selección')],
+    [L('LIBRARY', 'BIBLIOTECA', 'BIBLIOTECA', 'ГАЛЕРЕЯ'), [
+      ['Enter', L('Open the clip in focus', 'Abrir o clipe em foco', 'Abrir el clip en foco', 'Открыть текущий клип')],
+      [L('Space', 'Espaço', 'Espacio', 'Пробел'), L('Select it', 'Selecionar', 'Seleccionarlo', 'Выбрать клип')],
+      ['F2', L('Rename it', 'Renomear', 'Renombrarlo', 'Переименовать')],
+      ['Ctrl + C', L('Copy it to paste in Discord', 'Copiar para colar no Discord', 'Copiarlo para pegar en Discord', 'Копировать для вставки в Discord')],
+      ['F', L('Add it to favorites, or remove it', 'Adicionar aos favoritos ou tirar', 'Añadirlo a favoritos o quitarlo', 'Добавить в избранное или убрать из него')],
+      ['Delete', L('Ask about sending it to the Recycle Bin', 'Perguntar se manda para a Lixeira', 'Preguntar si se envía a la Papelera', 'Запросить подтверждение удаления в корзину')],
+      ['Ctrl + A', L('Select everything on screen', 'Selecionar tudo o que está na tela', 'Seleccionar todo lo que está en pantalla', 'Выбрать всё на экране')],
+      ['Shift + F10', L('The menu of the clip in focus', 'O menu do clipe em foco', 'El menú del clip en foco', 'Открыть меню текущего клипа')],
+      ['Esc', L('Clear the selection', 'Limpar a seleção', 'Borrar la selección', 'Снять выделение')],
     ]],
   ];
   const list = $('keys-list');
@@ -731,9 +744,9 @@ function showKeys() {
       list.append(row);
     }
   }
-  const games = el('h3', '', L('IN A GAME', 'NO JOGO', 'EN UN JUEGO'));
+  const games = el('h3', '', L('IN A GAME', 'NO JOGO', 'EN UN JUEGO', 'В ИГРЕ'));
   list.append(games, el('div', 'keys-row', L('Saving a clip and the others are in Settings, where you can change them.',
-    'Salvar clipe e as outras ficam em Configurações, onde dá para mudar.', 'Guardar un clip y las demás están en Configuración, donde se pueden cambiar.')));
+    'Salvar clipe e as outras ficam em Configurações, onde dá para mudar.', 'Guardar un clip y las demás están en Configuración, donde se pueden cambiar.', 'Горячие клавиши для сохранения клипа и других действий можно изменить в настройках.')));
   $('keys-panel').hidden = false;
   $('keys-close').focus();
 }
@@ -768,9 +781,9 @@ function showTest(steps, done) {
   $('test-panel').hidden = false;
   const failed = steps.filter(s => !s.ok).length;
   $('test-title').textContent = !done
-    ? L('Testing this PC…', 'Testando este PC…', 'Probando este PC…')
-    : failed === 0 ? L('Everything passed', 'Tudo passou', 'Todo pasó')
-    : L(`${failed} of ${steps.length} failed`, `${failed} de ${steps.length} falharam`, `${failed} de ${steps.length} fallaron`);
+    ? L('Testing this PC…', 'Testando este PC…', 'Probando este PC…', 'Проверяем компьютер…')
+    : failed === 0 ? L('Everything passed', 'Tudo passou', 'Todo pasó', 'Все проверки пройдены')
+    : L(`${failed} of ${steps.length} failed`, `${failed} de ${steps.length} falharam`, `${failed} de ${steps.length} fallaron`, `Не пройдено проверок: ${failed} из ${steps.length}`);
   const list = $('test-list');
   list.replaceChildren();
   for (const step of steps) {
@@ -846,10 +859,10 @@ function showSelection() {
   const clips = selectedClips();
   const favorites = clips.filter(c => c.favorite).length;
   const count = selected.size;
-  const items = L(`${count} ${count === 1 ? 'item' : 'items'}`, `${count} ${count === 1 ? 'item' : 'itens'}`, `${count} ${count === 1 ? 'elemento' : 'elementos'}`);
+  const items = L(`${count} ${count === 1 ? 'item' : 'items'}`, `${count} ${count === 1 ? 'item' : 'itens'}`, `${count} ${count === 1 ? 'elemento' : 'elementos'}`, `${count} ${ruFiles(count)}`);
   $('selbar-text').textContent = gameAsking
-      ? L(`Move ${items} to the game`, `Mover ${items} para o jogo`, `Mover ${items} al juego`)
-      : L(`${items} selected`, `${items} ${count === 1 ? 'selecionado' : 'selecionados'}`, `Seleccionados: ${items}`);
+      ? L(`Move ${items} to the game`, `Mover ${items} para o jogo`, `Mover ${items} al juego`, `Перенести ${items} в игру`)
+      : L(`${items} selected`, `${items} ${count === 1 ? 'selecionado' : 'selecionados'}`, `Seleccionados: ${items}`, `Выбрано: ${items}`);
   const asking = gameAsking;
   $('sel-all').hidden = asking;
   $('sel-join').hidden = asking || count < 2 || clips.some(c => c.image);
@@ -857,9 +870,9 @@ function showSelection() {
   $('sel-favorite').hidden = asking;
   $('sel-bin').hidden = gameAsking;
   $('sel-cancel').hidden = gameAsking;
-  $('sel-favorite').textContent = favorites === clips.length ? L('Remove from favorites', 'Tirar dos favoritos', 'Quitar de favoritos') : L('Add to favorites', 'Adicionar aos favoritos', 'Añadir a favoritos');
+  $('sel-favorite').textContent = favorites === clips.length ? L('Remove from favorites', 'Tirar dos favoritos', 'Quitar de favoritos', 'Убрать из избранного') : L('Add to favorites', 'Adicionar aos favoritos', 'Añadir a favoritos', 'В избранное');
   $('sel-bin').textContent = L('Delete', 'Apagar', 'Eliminar', 'Удалить');
-  $('sel-cancel').textContent = L('Cancel', 'Cancelar', 'Cancelar');
+  $('sel-cancel').textContent = L('Cancel', 'Cancelar', 'Cancelar', 'Отмена');
 }
 
 $('sel-all').addEventListener('click', () => {
@@ -867,7 +880,7 @@ $('sel-all').addEventListener('click', () => {
   showSelection();
 });
 $('sel-join').addEventListener('click', () => {
-  toast(L('Joining the clips…', 'Juntando os clipes…', 'Uniendo los clips…'));
+  toast(L('Joining the clips…', 'Juntando os clipes…', 'Uniendo los clips…', 'Объединяем клипы…'));
   post({ type: 'joinClips', paths: selectedClips().map(c => c.path) });
   clearSelection();
 });
@@ -939,10 +952,10 @@ function renderGrid() {
   const shown = new Set(clips.map(c => c.path));
   for (const path of selected) if (!shown.has(path)) selected.delete(path);
   $('empty').hidden = state.clips.length > 0;
-  $('empty-hint').textContent = L(`Press ${state.saveKey} at any moment to save a clip.`, `Aperte ${state.saveKey} a qualquer momento para salvar um clipe.`, `Pulsa ${state.saveKey} en cualquier momento para guardar un clip.`);
+  $('empty-hint').textContent = L(`Press ${state.saveKey} at any moment to save a clip.`, `Aperte ${state.saveKey} a qualquer momento para salvar um clipe.`, `Pulsa ${state.saveKey} en cualquier momento para guardar un clip.`, `Чтобы сохранить клип, нажмите ${state.saveKey} в любой момент.`);
   $('no-match').hidden = state.clips.length === 0 || clips.length > 0;
   $('count').textContent = state.clips.length
-    ? `${clips.length} ${clips.length === 1 ? L('CLIP', 'CLIPE', 'CLIP') : L('CLIPS', 'CLIPES', 'CLIPS')}` : '';
+    ? `${clips.length} ${clips.length === 1 ? L('CLIP', 'CLIPE', 'CLIP', 'КЛИП') : L('CLIPS', 'CLIPES', 'CLIPS', ruPlural(clips.length, 'КЛИП', 'КЛИПА', 'КЛИПОВ'))}` : '';
 
   // Grouped by day only while the days are in order. By size or length a day would come up again and again.
   const byDay = state.sort === 'newest' || state.sort === 'oldest';
@@ -1077,7 +1090,7 @@ function setMuted(muted, keep = true) {
   video.muted = muted;
   for (const a of extraAudio) a.muted = muted;
   $('mute').setAttribute('aria-pressed', String(muted));
-  $('mute').setAttribute('aria-label', muted ? L('Unmute', 'Ativar o som', 'Activar el sonido') : L('Mute', 'Silenciar', 'Silenciar'));
+  $('mute').setAttribute('aria-label', muted ? L('Unmute', 'Ativar o som', 'Activar el sonido', 'Включить звук') : L('Mute', 'Silenciar', 'Silenciar', 'Выключить звук'));
   if (keep) keepChoice('playerMuted', String(muted));
 }
 
@@ -1144,7 +1157,7 @@ $('speed').addEventListener('click', () => stepSpeed(1, true));
 function openClip(path) {
   const clip = state.clips.find(c => c.path.toLowerCase() === path.toLowerCase());
   if (!clip) {
-    toast(L('That clip is no longer in your clips folder.', 'Esse clipe não está mais na sua pasta de clipes.', 'Ese clip ya no está en tu carpeta de clips.'), true);
+    toast(L('That clip is no longer in your clips folder.', 'Esse clipe não está mais na sua pasta de clipes.', 'Ese clip ya no está en tu carpeta de clips.', 'Клипа больше нет в папке с клипами.'), true);
     return;
   }
   releaseScrub();
@@ -1163,7 +1176,7 @@ function openClip(path) {
   $('rename').hidden = true;
   $('send-row').hidden = true;
   closeFrame();
-  $('clip-game').textContent = `${clip.game} · ${stem(clip.path)}`;
+  $('clip-game').textContent = `${displayGame(clip.game)} · ${stem(clip.path)}`;
   // A copy leads back to the clip it was made from, while that one is still here.
   const source = clip.source && state.clips.find(c => c.path.toLowerCase() === clip.source.toLowerCase());
   $('clip-source').hidden = !source;
@@ -1171,8 +1184,8 @@ function openClip(path) {
     // The game is in the header already: the name goes on from the time, which tells the clips apart.
     const name = stem(source.path);
     const short = name.toLowerCase().startsWith(`${source.game}_`.toLowerCase()) ? name.slice(source.game.length + 1) : name;
-    $('clip-source').textContent = L(`from ${short}`, `de ${short}`, `de ${short}`);
-    $('clip-source').title = L(`Open ${name}, the clip this copy was made from`, `Abrir ${name}, o clipe de onde esta cópia saiu`, `Abrir ${name}, el clip del que salió esta copia`);
+    $('clip-source').textContent = L(`from ${short}`, `de ${short}`, `de ${short}`, `из ${short}`);
+    $('clip-source').title = L(`Open ${name}, the clip this copy was made from`, `Abrir ${name}, o clipe de onde esta cópia saiu`, `Abrir ${name}, el clip del que salió esta copia`, `Открыть исходный клип ${name}`);
   }
   $('no-video').hidden = true;
   // The list leaves image out for videos: undefined would make toggle flip the class instead of removing it.
@@ -1240,7 +1253,7 @@ function advanceSequence() {
     sequence = null;
     video.pause();
     showSequence();
-    toast(L('That was the last one', 'Esse foi o último', 'Ese fue el último'));
+    toast(L('That was the last one', 'Esse foi o último', 'Ese fue el último', 'Это был последний клип'));
     return;
   }
   openClip(next);
@@ -1250,7 +1263,7 @@ function advanceSequence() {
 $('play-all').addEventListener('click', () => {
   const videos = visibleClips().filter(c => !c.image).map(c => c.path);
   if (videos.length === 0) {
-    toast(L('No videos in this list', 'Nenhum vídeo nesta lista', 'No hay videos en esta lista'));
+    toast(L('No videos in this list', 'Nenhum vídeo nesta lista', 'No hay videos en esta lista', 'В списке нет видео'));
     return;
   }
   sequence = videos;
@@ -1386,7 +1399,7 @@ function showExportTracks(meta) {
     slider.step = '5';
     slider.value = String(trackVolumes.get(i) ?? 100);
     slider.disabled = tracksOff.has(i);
-    slider.setAttribute('aria-label', L(`Volume of ${name}`, `Volume de ${name}`, `Volumen de ${name}`));
+    slider.setAttribute('aria-label', L(`Volume of ${name}`, `Volume de ${name}`, `Volumen de ${name}`, `Громкость: ${name}`));
     const percent = el('span', 'mono muted', `${slider.value}%`);
     slider.addEventListener('input', () => {
       trackVolumes.set(i, Number(slider.value));
@@ -1403,10 +1416,10 @@ function showExportTracks(meta) {
     track.append(b, slider, percent);
     // Only for the microphone: on a game's sound, this filter would eat what it takes for noise.
     if (meta.audioTitles && meta.audioTitles[i] === 'Microphone') {
-      const clean = el('button', 'act denoise', L('REDUCE NOISE', 'REDUZIR RUÍDO', 'REDUCIR RUIDO'));
+      const clean = el('button', 'act denoise', L('REDUCE NOISE', 'REDUZIR RUÍDO', 'REDUCIR RUIDO', 'УБРАТЬ ШУМ'));
       clean.type = 'button';
       clean.title = L('Takes hiss and fan noise out of this track, in the copies only. The clip stays as it is.',
-        'Tira chiado e ruído de ventilador desta faixa, só nas cópias. O clipe fica como está.', 'Quita el siseo y el ruido de ventilador de esta pista, solo en las copias. El clip no cambia.');
+        'Tira chiado e ruído de ventilador desta faixa, só nas cópias. O clipe fica como está.', 'Quita el siseo y el ruido de ventilador de esta pista, solo en las copias. El clip no cambia.', 'Убирает шипение и шум вентилятора на этой дорожке только в копиях. Исходный клип не изменится.');
       clean.setAttribute('aria-pressed', String(tracksDenoised.has(i)));
       clean.disabled = tracksOff.has(i);
       clean.addEventListener('click', () => {
@@ -1477,7 +1490,7 @@ function showLoudToggle(meta) {
   const button = $('loud-toggle');
   button.hidden = count === 0 || !!(state.current && state.current.image);
   button.setAttribute('aria-pressed', String(showLoud));
-  button.textContent = L(`LOUD MOMENTS · ${count}`, `PICOS DE SOM · ${count}`, `PICOS DE SONIDO · ${count}`);
+  button.textContent = L(`LOUD MOMENTS · ${count}`, `PICOS DE SOM · ${count}`, `PICOS DE SONIDO · ${count}`, `ГРОМКИЕ МОМЕНТЫ · ${count}`);
 }
 
 $('loud-toggle').addEventListener('click', () => {
@@ -1496,7 +1509,7 @@ function placeBookmarks() {
     if (!inView(at, meta)) continue;
     const mark = el('div', 'bookmark loud');
     mark.style.left = pctAt(at, meta);
-    mark.title = L(`Loud moment · ${fmtTime(at)}`, `Pico de som · ${fmtTime(at)}`, `Pico de sonido · ${fmtTime(at)}`);
+    mark.title = L(`Loud moment · ${fmtTime(at)}`, `Pico de som · ${fmtTime(at)}`, `Pico de sonido · ${fmtTime(at)}`, `Громкий момент · ${fmtTime(at)}`);
     mark.addEventListener('pointerdown', e => {
       e.stopPropagation();
       video.currentTime = at;
@@ -1509,7 +1522,7 @@ function placeBookmarks() {
     if (at > meta.duration || !inView(at, meta)) continue;
     const mark = el('div', 'bookmark');
     mark.style.left = pctAt(at, meta);
-    mark.title = L(`Bookmark ${i + 1} · ${fmtTime(at)}`, `Marcador ${i + 1} · ${fmtTime(at)}`, `Marcador ${i + 1} · ${fmtTime(at)}`);
+    mark.title = L(`Bookmark ${i + 1} · ${fmtTime(at)}`, `Marcador ${i + 1} · ${fmtTime(at)}`, `Marcador ${i + 1} · ${fmtTime(at)}`, `Закладка ${i + 1} · ${fmtTime(at)}`);
     mark.addEventListener('pointerdown', e => {
       e.stopPropagation();
       video.currentTime = at;
@@ -1574,10 +1587,10 @@ function layoutRange() {
   $('h-start').style.visibility = inView(state.start, meta) ? '' : 'hidden';
   $('h-end').style.visibility = inView(state.end, meta) ? '' : 'hidden';
   const length = state.end - state.start;
-  const hint = dragging === 'start' ? L(' · STARTS ON A KEYFRAME', ' · COMEÇA NUM KEYFRAME', ' · EMPIEZA EN UN KEYFRAME') : '';
+  const hint = dragging === 'start' ? L(' · STARTS ON A KEYFRAME', ' · COMEÇA NUM KEYFRAME', ' · EMPIEZA EN UN KEYFRAME', ' · НАЧАЛО С КЛЮЧЕВОГО КАДРА') : '';
   // Сколько будет весить трим: кусок копируется без перекодирования, поэтому вес примерно по длине.
   const size = state.current && meta.duration > 0 ? ` · ≈ ${fmtSize(state.current.bytes * length / meta.duration)}` : '';
-  $('t-range').textContent = `${fmtTime(state.start)} → ${fmtTime(state.end)} · ${Math.round(length)} S${size}${hint}`;
+  $('t-range').textContent = `${fmtTime(state.start)} → ${fmtTime(state.end)} · ${Math.round(length)} ${lang === 'ru' ? 'с' : 'S'}${size}${hint}`;
   drawWave();
   placePlayhead();
 }
@@ -1651,7 +1664,7 @@ function togglePlay() {
     if (video.currentTime < state.start || video.currentTime >= state.end) video.currentTime = state.start;
     video.play().catch(err => {
       if (err && err.name === 'AbortError') return;
-      toast(L("This clip can't be played here.", 'Este clipe não pode ser reproduzido aqui.', 'Este clip no se puede reproducir aquí.'), true);
+      toast(L("This clip can't be played here.", 'Este clipe não pode ser reproduzido aqui.', 'Este clip no se puede reproducir aquí.', 'Здесь не удаётся воспроизвести этот клип.'), true);
     });
   } else {
     video.pause();
@@ -1772,26 +1785,26 @@ $('clip-source').addEventListener('click', () => {
 $('a-trim').addEventListener('click', () => {
   if (!state.current || !currentMeta() || $('a-trim').classList.contains('busy')) return;
   busy($('a-trim'), true);
-  toast(L('Saving trim…', 'Salvando corte…', 'Guardando recorte…'));
+  toast(L('Saving trim…', 'Salvando corte…', 'Guardando recorte…', 'Сохраняем обрезку…'));
   post({ type: 'trim', path: state.current.path, start: state.start, end: state.end });
 });
 $('a-mute').addEventListener('click', () => {
   if (!state.current || !currentMeta() || $('a-mute').classList.contains('busy')) return;
   busy($('a-mute'), true);
-  toast(L('Muting the marked part…', 'Silenciando o trecho marcado…', 'Silenciando el tramo marcado…'));
+  toast(L('Muting the marked part…', 'Silenciando o trecho marcado…', 'Silenciando el tramo marcado…', 'Убираем звук в выделенном фрагменте…'));
   // From where the start was put: unlike a cut, muting re-encodes the sound and needs no keyframe.
   post({ type: 'mute', path: state.current.path, start: Math.max(state.start, state.startAsked), end: state.end });
 });
 $('a-cut').addEventListener('click', () => {
   if (!state.current || !currentMeta() || $('a-cut').classList.contains('busy')) return;
   busy($('a-cut'), true);
-  toast(L('Cutting the marked part out…', 'Tirando o trecho marcado…', 'Quitando el tramo marcado…'));
+  toast(L('Cutting the marked part out…', 'Tirando o trecho marcado…', 'Quitando el tramo marcado…', 'Вырезаем выделенный фрагмент…'));
   post({ type: 'cutOut', path: state.current.path, start: state.start, end: state.end });
 });
 $('a-discord').addEventListener('click', () => {
   if (!state.current || $('a-discord').classList.contains('busy')) return;
   busy($('a-discord'), true);
-  toast(L('Compressing on the GPU…', 'Comprimindo na GPU…', 'Comprimiendo en la GPU…'));
+  toast(L('Compressing on the GPU…', 'Comprimindo na GPU…', 'Comprimiendo en la GPU…', 'Сжимаем на видеокарте…'));
   post({ type: 'compress', path: state.current.path, start: state.start, end: state.end, ...exportTracks() });
 });
 // The part of the picture a vertical copy keeps. cropAt is where the frame sits across the room it has, as the app wants it.
@@ -1824,7 +1837,7 @@ function closeFrame() {
 function makeVertical() {
   closeFrame();
   busy($('a-vertical'), true);
-  toast(L('Making the vertical copy on the GPU…', 'Fazendo a cópia vertical na GPU…', 'Haciendo la copia vertical en la GPU…'));
+  toast(L('Making the vertical copy on the GPU…', 'Fazendo a cópia vertical na GPU…', 'Haciendo la copia vertical en la GPU…', 'Создаём вертикальную копию на видеокарте…'));
   post({ type: 'vertical', path: state.current.path, cropAt, start: state.start, end: state.end, ...exportTracks() });
 }
 
@@ -1877,27 +1890,27 @@ new ResizeObserver(() => { if (!$('vframe').hidden) placeFrame(); }).observe(doc
 $('a-gif').addEventListener('click', () => {
   if (!state.current || !currentMeta() || $('a-gif').classList.contains('busy')) return;
   busy($('a-gif'), true);
-  toast(L('Making the GIF…', 'Fazendo o GIF…', 'Haciendo el GIF…'));
+  toast(L('Making the GIF…', 'Fazendo o GIF…', 'Haciendo el GIF…', 'Создаём GIF…'));
   post({ type: 'gif', path: state.current.path, start: state.start, end: state.end });
 });
 $('a-slow').addEventListener('click', () => {
   if (!state.current || !currentMeta() || $('a-slow').classList.contains('busy')) return;
   busy($('a-slow'), true);
   const speed = slowSpeed();
-  toast(L(`Making the ${speed}x copy…`, `Fazendo a cópia em ${speed}x…`, `Haciendo la copia a ${speed}x…`));
+  toast(L(`Making the ${speed}x copy…`, `Fazendo a cópia em ${speed}x…`, `Haciendo la copia a ${speed}x…`, `Создаём копию со скоростью ${speed}×…`));
   post({ type: 'slow', path: state.current.path, start: state.start, end: state.end, speed, ...exportTracks() });
 });
 $('a-fast').addEventListener('click', () => {
   if (!state.current || !currentMeta() || $('a-fast').classList.contains('busy')) return;
   busy($('a-fast'), true);
   const speed = fastSpeed();
-  toast(L(`Making the ${speed}x copy…`, `Fazendo a cópia em ${speed}x…`, `Haciendo la copia a ${speed}x…`));
+  toast(L(`Making the ${speed}x copy…`, `Fazendo a cópia em ${speed}x…`, `Haciendo la copia a ${speed}x…`, `Создаём копию со скоростью ${speed}×…`));
   post({ type: 'fast', path: state.current.path, start: state.start, end: state.end, speed, ...exportTracks() });
 });
 $('a-marks').addEventListener('click', () => {
   if (!state.current || $('a-marks').classList.contains('busy')) return;
   busy($('a-marks'), true);
-  toast(L('Cutting around the bookmarks…', 'Cortando em volta dos marcadores…', 'Cortando alrededor de los marcadores…'));
+  toast(L('Cutting around the bookmarks…', 'Cortando em volta dos marcadores…', 'Cortando alrededor de los marcadores…', 'Нарезаем клипы по закладкам…'));
   post({ type: 'bookmarkClips', path: state.current.path });
 });
 $('a-audio').addEventListener('click', () => {
@@ -1924,13 +1937,13 @@ $('s-yes').addEventListener('click', () => {
   $('send-row').hidden = true;
   if (!state.current) return;
   busy($('a-send'), true);
-  toast(L('Sending to Discord…', 'Enviando ao Discord…', 'Enviando a Discord…'));
+  toast(L('Sending to Discord…', 'Enviando ao Discord…', 'Enviando a Discord…', 'Отправляем в Discord…'));
   post({ type: 'sendToDiscord', path: state.current.path, ...(state.current.image ? {} : { start: state.start, end: state.end, ...exportTracks() }) });
 });
 // Switches for the copies, not copies: the menu stays open for the one to make, and Export says which are on.
 function showExportFlags() {
   const on = id => $(id).getAttribute('aria-pressed') === 'true';
-  const flags = [on('a-fade') ? 'fade' : '', on('a-level') ? L('even', 'igualado', 'igualado') : ''].filter(Boolean);
+  const flags = [on('a-fade') ? L('fade', 'fade', 'fade', 'переход') : '', on('a-level') ? L('even', 'igualado', 'igualado', 'ровная громкость') : ''].filter(Boolean);
   $('export-flags').hidden = flags.length === 0;
   $('export-flags').textContent = flags.map(f => `· ${f}`).join(' ');
 }
@@ -1960,7 +1973,7 @@ $('a-copy-trim').addEventListener('click', () => {
     return;
   }
   busy($('a-copy-trim'), true);
-  toast(L('Saving trim…', 'Salvando corte…', 'Guardando recorte…'));
+  toast(L('Saving trim…', 'Salvando corte…', 'Guardando recorte…', 'Сохраняем обрезку…'));
   post({ type: 'copyTrim', path: state.current.path, start: state.start, end: state.end });
 });
 // The Export menu. Choosing closes it, except Fade, which is a choice for the copies still to come.
@@ -2235,105 +2248,105 @@ function onDone(message) {
       if (entry) entry.thumb = message.thumb;
       const card = [...document.querySelectorAll('.card')].find(c => c.dataset.path === message.path);
       if (card) applyMeta(card, message.path);
-      toast(L('Cover changed', 'Capa alterada', 'Portada cambiada'));
+      toast(L('Cover changed', 'Capa alterada', 'Portada cambiada', 'Обложка изменена'));
       break;
     }
     case 'trim':
       busy($('a-trim'), false);
-      toast(L('Trim saved', 'Corte salvo', 'Recorte guardado'), false, open);
+      toast(L('Trim saved', 'Corte salvo', 'Recorte guardado', 'Обрезка сохранена'), false, open);
       askAboutOriginal(message.path);
       break;
     case 'compress':
       busy($('a-discord'), false);
-      toast(L(`Compressed to ${message.message}`, `Comprimido para ${message.message}`, `Comprimido a ${message.message}`), false, open);
+      toast(L(`Compressed to ${message.message}`, `Comprimido para ${message.message}`, `Comprimido a ${message.message}`, `Сжато до ${message.message}`), false, open);
       break;
     case 'vertical':
       busy($('a-vertical'), false);
-      toast(L('Vertical copy saved', 'Cópia vertical salva', 'Copia vertical guardada'), false, open);
+      toast(L('Vertical copy saved', 'Cópia vertical salva', 'Copia vertical guardada', 'Вертикальная копия сохранена'), false, open);
       break;
     case 'sendToDiscord':
       busy($('a-send'), false);
-      toast(L('Sent to Discord', 'Enviado ao Discord', 'Enviado a Discord'), false, open);
+      toast(L('Sent to Discord', 'Enviado ao Discord', 'Enviado a Discord', 'Отправлено в Discord'), false, open);
       break;
     case 'bookmarkClips':
       busy($('a-marks'), false);
       toast(message.message === '1'
-        ? L('1 clip saved', '1 clipe salvo', '1 clip guardado')
-        : L(`${message.message} clips saved`, `${message.message} clipes salvos`, `${message.message} clips guardados`), false, open);
+        ? L('1 clip saved', '1 clipe salvo', '1 clip guardado', 'Сохранён 1 клип')
+        : L(`${message.message} clips saved`, `${message.message} clipes salvos`, `${message.message} clips guardados`, `Сохранено: ${message.message} ${ruPlural(Number(message.message), 'клип', 'клипа', 'клипов')}`), false, open);
       break;
     case 'audio':
       busy($('a-audio'), false);
       // Not a clip the library lists: "Show" goes to it in its folder.
-      toast(L('Audio saved', 'Áudio salvo', 'Audio guardado'), false, () => post({ type: 'reveal', path: message.output }));
+      toast(L('Audio saved', 'Áudio salvo', 'Audio guardado', 'Звук сохранён'), false, () => post({ type: 'reveal', path: message.output }));
       break;
     case 'frame':
       busy($('a-frame'), false);
-      toast(L('Frame saved', 'Quadro salvo', 'Fotograma guardado'), false, open);
+      toast(L('Frame saved', 'Quadro salvo', 'Fotograma guardado', 'Кадр сохранён'), false, open);
       break;
     case 'mute':
       busy($('a-mute'), false);
-      toast(L('Saved with the marked part muted', 'Salvo com o trecho marcado em silêncio', 'Guardado con el tramo marcado en silencio'), false, open);
+      toast(L('Saved with the marked part muted', 'Salvo com o trecho marcado em silêncio', 'Guardado con el tramo marcado en silencio', 'Копия сохранена без звука в выделенном фрагменте'), false, open);
       break;
     case 'cutOut':
       busy($('a-cut'), false);
-      toast(L('Saved without the marked part', 'Salvo sem o trecho marcado', 'Guardado sin el tramo marcado'), false, open);
+      toast(L('Saved without the marked part', 'Salvo sem o trecho marcado', 'Guardado sin el tramo marcado', 'Копия сохранена без выделенного фрагмента'), false, open);
       break;
     case 'slow':
       busy($('a-slow'), false);
-      toast(L('Slow-motion copy saved', 'Cópia em câmera lenta salva', 'Copia en cámara lenta guardada'), false, open);
+      toast(L('Slow-motion copy saved', 'Cópia em câmera lenta salva', 'Copia en cámara lenta guardada', 'Замедленная копия сохранена'), false, open);
       break;
     case 'fast':
       busy($('a-fast'), false);
-      toast(L('Sped-up copy saved', 'Cópia acelerada salva', 'Copia acelerada guardada'), false, open);
+      toast(L('Sped-up copy saved', 'Cópia acelerada salva', 'Copia acelerada guardada', 'Ускоренная копия сохранена'), false, open);
       break;
     case 'gif':
       busy($('a-gif'), false);
-      toast(L(`GIF saved: ${message.message}`, `GIF salvo: ${message.message}`, `GIF guardado: ${message.message}`), false, open);
+      toast(L(`GIF saved: ${message.message}`, `GIF salvo: ${message.message}`, `GIF guardado: ${message.message}`, `GIF сохранён: ${message.message}`), false, open);
       break;
     case 'exportSettings':
-      toast(L('Backup saved', 'Backup salvo', 'Copia guardada'));
+      toast(L('Backup saved', 'Backup salvo', 'Copia guardada', 'Резервная копия сохранена'));
       break;
     case 'diagnostics':
-      toast(L('Diagnostics copied. Paste them in the chat.', 'Diagnóstico copiado. Cole na conversa.', 'Diagnóstico copiado. Pégalo en el chat.'));
+      toast(L('Diagnostics copied. Paste them in the chat.', 'Diagnóstico copiado. Cole na conversa.', 'Diagnóstico copiado. Pégalo en el chat.', 'Данные диагностики скопированы. Вставьте их в чат.'));
       break;
     case 'copyTrim':
       busy($('a-copy-trim'), false);
-      toast(L('Trim copied. Paste it in Discord.', 'Corte copiado. Cole no Discord.', 'Recorte copiado. Pégalo en Discord.'), false, open);
+      toast(L('Trim copied. Paste it in Discord.', 'Corte copiado. Cole no Discord.', 'Recorte copiado. Pégalo en Discord.', 'Обрезка скопирована. Вставьте её в Discord.'), false, open);
       break;
     case 'copy':
-      toast(L('Copied. Paste it in Discord.', 'Copiado. Cole no Discord.', 'Copiado. Pégalo en Discord.'));
+      toast(L('Copied. Paste it in Discord.', 'Copiado. Cole no Discord.', 'Copiado. Pégalo en Discord.', 'Скопировано. Можно вставить в Discord.'));
       break;
     case 'joinClips':
-      toast(L('Joined clip saved', 'Clipe unido salvo', 'Clip unido guardado'), false, open);
+      toast(L('Joined clip saved', 'Clipe unido salvo', 'Clip unido guardado', 'Объединённый клип сохранён'), false, open);
       break;
     case 'moveGame':
       if (message.kept > 0) {
         toast(L(`Moved: ${message.moved}. Not moved: ${message.kept}, open in another program.`,
-          `Movidos: ${message.moved}. Não movidos: ${message.kept}, abertos em outro programa.`, `Movidos: ${message.moved}. No movidos: ${message.kept}, abiertos en otro programa.`), true);
+          `Movidos: ${message.moved}. Não movidos: ${message.kept}, abertos em outro programa.`, `Movidos: ${message.moved}. No movidos: ${message.kept}, abiertos en otro programa.`, `Перемещено: ${message.moved}. Открыто в другой программе: ${message.kept}.`), true);
       } else if (message.moved > 0) {
         const n = message.moved;
         toast(L(`Moved ${n === 1 ? '1 item' : `${n} items`} to ${movingTo}`,
-          `${n === 1 ? '1 item movido' : `${n} itens movidos`} para ${movingTo}`, `${n === 1 ? '1 elemento movido' : `${n} elementos movidos`} a ${movingTo}`));
+          `${n === 1 ? '1 item movido' : `${n} itens movidos`} para ${movingTo}`, `${n === 1 ? '1 elemento movido' : `${n} elementos movidos`} a ${movingTo}`, `В игру «${movingTo}» перемещено: ${n} ${ruFiles(n)}`));
       }
       break;
     case 'deleteMany':
       if (message.kept > 0) {
         toast(L(`Moved: ${message.moved}. Not moved: ${message.kept}, open in another program or kept by you.`,
-          `Movidos: ${message.moved}. Não movidos: ${message.kept}, abertos em outro programa ou mantidos por você.`, `Movidos: ${message.moved}. No movidos: ${message.kept}, abiertos en otro programa o conservados por ti.`), true);
+          `Movidos: ${message.moved}. Não movidos: ${message.kept}, abertos em outro programa ou mantidos por você.`, `Movidos: ${message.moved}. No movidos: ${message.kept}, abiertos en otro programa o conservados por ti.`, `Перемещено: ${message.moved}. Осталось: ${message.kept}. Эти файлы открыты в другой программе или вы отменили удаление.`), true);
       } else {
         toast(L(`Moved ${message.moved} to the Recycle Bin`, message.moved === 1 ? '1 item movido para a Lixeira' : `${message.moved} itens movidos para a Lixeira`,
-          message.moved === 1 ? '1 elemento movido a la Papelera' : `${message.moved} elementos movidos a la Papelera`));
+          message.moved === 1 ? '1 elemento movido a la Papelera' : `${message.moved} elementos movidos a la Papelera`, `В корзину перемещено: ${message.moved}`));
       }
       break;
     case 'delete':
-      toast(L('Moved to the Recycle Bin', 'Movido para a Lixeira', 'Movido a la Papelera de reciclaje'));
+      toast(L('Moved to the Recycle Bin', 'Movido para a Lixeira', 'Movido a la Papelera de reciclaje', 'Перемещено в корзину'));
       if (state.current && state.current.path === message.path) {
         state.current = null;
         showView('library');
       }
       break;
     case 'rename':
-      toast(L('Renamed', 'Renomeado', 'Renombrado'));
+      toast(L('Renamed', 'Renomeado', 'Renombrado', 'Имя изменено'));
       // The list with the new name follows; the clip opens again under it.
       if (state.current && state.current.path === message.path) state.pendingOpen = message.output;
       break;
@@ -2355,14 +2368,15 @@ function showSend(can) {
 
 // What recording uses now, under the clips' total. Nothing when the tray isn't running.
 function showCost(cost) {
+  state.cost = cost;
   const box = $('cost');
   box.hidden = !cost;
   if (!cost) return;
   const cpu = cost.cpuPercent == null ? '…' : `${cost.cpuPercent < 10 ? cost.cpuPercent.toFixed(1) : Math.round(cost.cpuPercent)}%`;
   const disk = cost.diskMBPerMinute == null
-    ? L('not recording', 'sem gravar', 'sin grabar')
-    : L(`${Math.round(cost.diskMBPerMinute)} MB/min to disk`, `${Math.round(cost.diskMBPerMinute)} MB/min no disco`, `${Math.round(cost.diskMBPerMinute)} MB/min al disco`);
-  box.textContent = `CPU ${cpu} · RAM ${fmtSize(cost.memoryBytes)} · ${disk}`;
+    ? L('not recording', 'sem gravar', 'sin grabar', 'запись не идёт')
+    : L(`${Math.round(cost.diskMBPerMinute)} MB/min to disk`, `${Math.round(cost.diskMBPerMinute)} MB/min no disco`, `${Math.round(cost.diskMBPerMinute)} MB/min al disco`, `запись на диск: ${Math.round(cost.diskMBPerMinute)} МБ/мин`);
+  box.textContent = `${lang === 'ru' ? 'ЦП' : 'CPU'} ${cpu} · ${lang === 'ru' ? 'ОЗУ' : 'RAM'} ${fmtSize(cost.memoryBytes)} · ${disk}`;
 }
 
 function onMessage(message) {
@@ -2469,7 +2483,7 @@ function onMessage(message) {
         lengthAnswered();
       }
       if (message.op === 'meta' && !(state.current && state.current.path === message.path)) break;
-      toast(message.message || L('Something went wrong.', 'Algo deu errado.', 'Algo salió mal.'), true);
+      toast(message.message || L('Something went wrong.', 'Algo deu errado.', 'Algo salió mal.', 'Произошла ошибка.'), true);
       break;
     case 'changed':
       post({ type: 'list' });

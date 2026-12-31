@@ -13,10 +13,12 @@ public static class SelfTestReport
     public static string Format(IReadOnlyList<SelfTestStep> steps)
     {
         var text = new StringBuilder();
-        text.AppendLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Self-test: {steps.Count(s => s.Ok)}/{steps.Count} passed"));
+        var russian = UiText.Code == "ru";
+        if (russian) text.AppendLine($"Пройдено проверок: {steps.Count(s => s.Ok)} из {steps.Count}");
+        else text.AppendLine(string.Create(System.Globalization.CultureInfo.InvariantCulture, $"Self-test: {steps.Count(s => s.Ok)}/{steps.Count} passed"));
         foreach (var step in steps)
         {
-            text.Append(step.Ok ? "[ok] " : "[FAILED] ").Append(step.Name);
+            text.Append(russian ? (step.Ok ? "[Пройдено] " : "[Ошибка] ") : (step.Ok ? "[ok] " : "[FAILED] ")).Append(step.Name);
             if (!string.IsNullOrEmpty(step.Detail)) text.Append(": ").Append(step.Detail);
             text.AppendLine();
         }
@@ -27,8 +29,8 @@ public static class SelfTestReport
     {
         if (detail is null) return null;
         var clean = detail
-            .Replace(testFolder, "<test folder>", StringComparison.OrdinalIgnoreCase)
-            .Replace(home, "<home>", StringComparison.OrdinalIgnoreCase);
+            .Replace(testFolder, UiText.Code == "ru" ? "<папка проверки>" : "<test folder>", StringComparison.OrdinalIgnoreCase)
+            .Replace(home, UiText.Code == "ru" ? "<домашняя папка>" : "<home>", StringComparison.OrdinalIgnoreCase);
         return clean.Length > MaxDetail ? clean[..MaxDetail] : clean;
     }
 }

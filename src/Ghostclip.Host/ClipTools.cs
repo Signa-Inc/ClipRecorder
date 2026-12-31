@@ -20,7 +20,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         var r = await ProcessRunner.RunAsync(Ffprobe(), [
             "-v", "error", "-show_entries", "format=duration:stream=codec_type,codec_name,height,r_frame_rate,has_b_frames:stream_tags=handler_name", "-of", "json", clip,
         ], TimeSpan.FromSeconds(20), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
-        if (!r.Succeeded) throw new InvalidOperationException(L($"Could not read the clip: {r.FirstError}", $"Não foi possível ler o clipe: {r.FirstError}", $"No se pudo leer el clip: {r.FirstError}"));
+        if (!r.Succeeded) throw new InvalidOperationException(L($"Could not read the clip: {r.FirstError}", $"Não foi possível ler o clipe: {r.FirstError}", $"No se pudo leer el clip: {r.FirstError}", $"Не удалось прочитать клип. {r.RussianError}"));
 
         using var json = JsonDocument.Parse(r.StdOut);
         var duration = double.Parse(json.RootElement.GetProperty("format").GetProperty("duration").GetString()!, CultureInfo.InvariantCulture);
@@ -74,7 +74,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not trim the clip: {r.FirstError}", $"Não foi possível cortar o clipe: {r.FirstError}", $"No se pudo recortar el clip: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not trim the clip: {r.FirstError}", $"Não foi possível cortar o clipe: {r.FirstError}", $"No se pudo recortar el clip: {r.FirstError}", $"Не удалось обрезать клип. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Trimmed {Clip} to {Start:0.0}-{End:0.0} s: {Output}", clip, start, end, output);
@@ -100,7 +100,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         {
             var max = limit * 8.0 * 1024 * 0.92 / (CompressionPlanner.MinVideoKbps + (silent ? 0 : CompressionPlanner.AudioKbps));
             throw new InvalidOperationException(L($"{length:0} s is too long for {limit} MB. Mark {max:0} s or less with the trim handles first.",
-                $"{length:0} s é longo demais para {limit} MB. Marque {max:0} s ou menos com as alças de corte antes.", $"{length:0} s es demasiado largo para {limit} MB. Marca antes {max:0} s o menos con los tiradores de recorte."));
+                $"{length:0} s é longo demais para {limit} MB. Marque {max:0} s ou menos com as alças de corte antes.", $"{length:0} s es demasiado largo para {limit} MB. Marca antes {max:0} s o menos con los tiradores de recorte.", $"Фрагмент длиной {length:0} с не поместится в {limit} МБ. Выделите для обрезки не более {max:0} с."));
         }
 
         var encoder = HardwareEncoder(cfg);
@@ -143,7 +143,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not make the vertical copy: {r.FirstError}", $"Não foi possível fazer a cópia vertical: {r.FirstError}", $"No se pudo hacer la copia vertical: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not make the vertical copy: {r.FirstError}", $"Não foi possível fazer a cópia vertical: {r.FirstError}", $"No se pudo hacer la copia vertical: {r.FirstError}", $"Не удалось создать вертикальную копию. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Vertical copy of {Clip}, {Length:0.0} s from {Start:0.0}: {Output}", clip, length, part?.Start ?? 0, output);
@@ -169,7 +169,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded || !File.Exists(PartFile.For(output)))
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not save the frame: {r.FirstError}", $"Não foi possível salvar o quadro: {r.FirstError}", $"No se pudo guardar el fotograma: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not save the frame: {r.FirstError}", $"Não foi possível salvar o quadro: {r.FirstError}", $"No se pudo guardar el fotograma: {r.FirstError}", $"Не удалось сохранить кадр. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Frame of {Clip} at {At:0.000} s: {Output}", clip, at, output);
@@ -193,7 +193,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         {
             if (bytes > limit)
             {
-                throw new InvalidOperationException(L($"This is over the {cfg.DiscordLimitMB} MB limit for Discord.", $"Isto passa do limite de {cfg.DiscordLimitMB} MB do Discord.", $"Esto supera el límite de {cfg.DiscordLimitMB} MB de Discord."));
+                throw new InvalidOperationException(L($"This is over the {cfg.DiscordLimitMB} MB limit for Discord.", $"Isto passa do limite de {cfg.DiscordLimitMB} MB do Discord.", $"Esto supera el límite de {cfg.DiscordLimitMB} MB de Discord.", $"Размер превышает лимит Discord ({cfg.DiscordLimitMB} МБ)."));
             }
         }
         else
@@ -215,7 +215,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
         if (ClipMedia.TracksToKeep(info.AudioTracks, tracks).Count == 0)
         {
-            throw new InvalidOperationException(L("There's no sound to save: this clip has none, or every track is off.", "Não há som para salvar: este clipe não tem, ou todas as faixas estão desligadas.", "No hay sonido que guardar: este clip no tiene, o todas las pistas están desactivadas."));
+            throw new InvalidOperationException(L("There's no sound to save: this clip has none, or every track is off.", "Não há som para salvar: este clipe não tem, ou todas as faixas estão desligadas.", "No hay sonido que guardar: este clip no tiene, o todas las pistas están desactivadas.", "Нечего сохранять. В клипе нет звука или все дорожки выключены."));
         }
         var output = ClipNaming.DerivedPath(clip, "audio", PartFile.IsTaken, ".m4a");
         ProcessResult r;
@@ -232,7 +232,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not save the audio: {r.FirstError}", $"Não foi possível salvar o áudio: {r.FirstError}", $"No se pudo guardar el audio: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not save the audio: {r.FirstError}", $"Não foi possível salvar o áudio: {r.FirstError}", $"No se pudo guardar el audio: {r.FirstError}", $"Не удалось сохранить звук. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Audio of {Clip} from {Start:0.0} to {End:0.0} s: {Output}", clip, start, end, output);
@@ -263,7 +263,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not make the slow-motion copy: {r.FirstError}", $"Não foi possível fazer a cópia em câmera lenta: {r.FirstError}", $"No se pudo hacer la copia en cámara lenta: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not make the slow-motion copy: {r.FirstError}", $"Não foi possível fazer a cópia em câmera lenta: {r.FirstError}", $"No se pudo hacer la copia en cámara lenta: {r.FirstError}", $"Не удалось создать замедленную копию. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Slow-motion copy of {Clip} at {Speed}x, {Length:0.0} s from {Start:0.0}: {Output}", clip, speed, length, from, output);
@@ -294,7 +294,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not make the sped-up copy: {r.FirstError}", $"Não foi possível fazer a cópia acelerada: {r.FirstError}", $"No se pudo hacer la copia acelerada: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not make the sped-up copy: {r.FirstError}", $"Não foi possível fazer a cópia acelerada: {r.FirstError}", $"No se pudo hacer la copia acelerada: {r.FirstError}", $"Не удалось создать ускоренную копию. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Sped-up copy of {Clip} at {Speed}x, {Length:0.0} s from {Start:0.0}: {Output}", clip, speed, length, from, output);
@@ -321,7 +321,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not make the GIF: {r.FirstError}", $"Não foi possível fazer o GIF: {r.FirstError}", $"No se pudo hacer el GIF: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not make the GIF: {r.FirstError}", $"Não foi possível fazer o GIF: {r.FirstError}", $"No se pudo hacer el GIF: {r.FirstError}", $"Не удалось создать GIF. {r.RussianError}"));
         }
         PartFile.Commit(output);
         var bytes = new FileInfo(output).Length;
@@ -336,7 +336,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         var ranges = BookmarkClips.Ranges(bookmarks, meta.Duration, config().ClipSecondsFor(game), meta.Keyframes);
         if (ranges.Count == 0)
         {
-            throw new InvalidOperationException(L("This session has no bookmarks to cut around.", "Esta sessão não tem marcadores para cortar.", "Esta sesión no tiene marcadores para cortar."));
+            throw new InvalidOperationException(L("This session has no bookmarks to cut around.", "Esta sessão não tem marcadores para cortar.", "Esta sesión no tiene marcadores para cortar.", "В записи сеанса нет закладок для нарезки."));
         }
         var made = new List<string>();
         foreach (var (start, end) in ranges)
@@ -348,7 +348,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
             // Those already made are good, and stay: they're in the library, and the message says how far it got.
             catch (InvalidOperationException ex) when (made.Count > 0)
             {
-                throw new InvalidOperationException(L($"Saved {made.Count} of {ranges.Count}, then: {ex.Message}", $"Salvos {made.Count} de {ranges.Count}, e então: {ex.Message}", $"Guardados {made.Count} de {ranges.Count}, y luego: {ex.Message}"), ex);
+                throw new InvalidOperationException(L($"Saved {made.Count} of {ranges.Count}, then: {ex.Message}", $"Salvos {made.Count} de {ranges.Count}, e então: {ex.Message}", $"Guardados {made.Count} de {ranges.Count}, y luego: {ex.Message}", $"Сохранено {made.Count} из {ranges.Count}. Ошибка: {ex.Message}"), ex);
             }
         }
         return made;
@@ -364,7 +364,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (parts.Count == 0)
         {
             throw new InvalidOperationException(L("Nothing to cut out: mark a longer part, or one that isn't all of the clip.",
-                "Nada para tirar: marque um trecho maior, ou um que não seja o clipe todo.", "Nada que quitar: marca un tramo más largo, o uno que no sea todo el clip."));
+                "Nada para tirar: marque um trecho maior, ou um que não seja o clipe todo.", "Nada que quitar: marca un tramo más largo, o uno que no sea todo el clip.", "Выделите более длинный фрагмент для удаления. Нельзя вырезать весь клип."));
         }
         // A clip made elsewhere may have B-frames; Ghostclip's own have none.
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
@@ -391,7 +391,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded || ClipJoiner.LostAClip(r.StdErr))
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not cut the part out: {r.FirstError}", $"Não foi possível tirar o trecho: {r.FirstError}", $"No se pudo quitar el tramo: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not cut the part out: {r.FirstError}", $"Não foi possível tirar o trecho: {r.FirstError}", $"No se pudo quitar el tramo: {r.FirstError}", $"Не удалось вырезать фрагмент. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Cut {Start:0.0}-{End:0.0} s out of {Clip}: {Output}", start, end, clip, output);
@@ -402,10 +402,10 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
     public async Task<string> MutePartAsync(string clip, double start, double end, CancellationToken ct = default)
     {
         var info = await ProbeAsync(clip, ct).ConfigureAwait(false);
-        if (info.AudioTracks == 0) throw new InvalidOperationException(L("This clip has no sound.", "Este clipe não tem som.", "Este clip no tiene sonido."));
+        if (info.AudioTracks == 0) throw new InvalidOperationException(L("This clip has no sound.", "Este clipe não tem som.", "Este clip no tiene sonido.", "В клипе нет звука."));
         if (Math.Min(end, info.Duration) <= Math.Max(0, start))
         {
-            throw new InvalidOperationException(L("Mark the part to mute first.", "Marque antes o trecho a silenciar.", "Marca antes el tramo que silenciar."));
+            throw new InvalidOperationException(L("Mark the part to mute first.", "Marque antes o trecho a silenciar.", "Marca antes el tramo que silenciar.", "Сначала выделите фрагмент, в котором нужно убрать звук."));
         }
         var output = ClipNaming.DerivedPath(clip, "muted", PartFile.IsTaken);
         ProcessResult r;
@@ -423,7 +423,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not mute the part: {r.FirstError}", $"Não foi possível silenciar o trecho: {r.FirstError}", $"No se pudo silenciar el tramo: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not mute the part: {r.FirstError}", $"Não foi possível silenciar o trecho: {r.FirstError}", $"No se pudo silenciar el tramo: {r.FirstError}", $"Не удалось убрать звук во фрагменте. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Muted {Start:0.0}-{End:0.0} s of {Clip}: {Output}", start, end, clip, output);
@@ -434,7 +434,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
     public async Task<string> JoinAsync(IReadOnlyList<string> clips, CancellationToken ct = default)
     {
         var ordered = ClipJoiner.InOrder(clips.Where(c => !ClipLibrary.IsImage(c)), File.GetLastWriteTime);
-        if (ordered.Count < 2) throw new InvalidOperationException(L("Select at least two clips to join.", "Selecione pelo menos dois clipes para juntar.", "Selecciona al menos dos clips para unir."));
+        if (ordered.Count < 2) throw new InvalidOperationException(L("Select at least two clips to join.", "Selecione pelo menos dois clipes para juntar.", "Selecciona al menos dos clips para unir.", "Выберите хотя бы два клипа для объединения."));
 
         var sources = new List<JoinSource>();
         foreach (var clip in ordered) sources.Add(await JoinSourceAsync(clip, ct).ConfigureAwait(false));
@@ -442,7 +442,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         {
             var name = Path.GetFileName(other.Path);
             throw new InvalidOperationException(L($"{name} was recorded with other settings, so it can't join the rest without re-encoding.",
-                $"{name} foi gravado com outros ajustes, então não dá para juntar com os demais sem recodificar.", $"{name} se grabó con otros ajustes, así que no se puede unir con los demás sin recodificar."));
+                $"{name} foi gravado com outros ajustes, então não dá para juntar com os demais sem recodificar.", $"{name} se grabó con otros ajustes, así que no se puede unir con los demás sin recodificar.", $"У файла {name} другие параметры записи. Для объединения потребуется перекодирование."));
         }
 
         // A join still running on these clips holds the .part: this one takes the next name.
@@ -468,7 +468,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded || ClipJoiner.LostAClip(r.StdErr))
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not join the clips: {r.FirstError}", $"Não foi possível juntar os clipes: {r.FirstError}", $"No se pudieron unir los clips: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not join the clips: {r.FirstError}", $"Não foi possível juntar os clipes: {r.FirstError}", $"No se pudieron unir los clips: {r.FirstError}", $"Не удалось объединить клипы. {r.RussianError}"));
         }
         PartFile.Commit(output);
         log.Information("Joined {Count} clips into {Output}", ordered.Count, output);
@@ -480,7 +480,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         var r = await ProcessRunner.RunAsync(Ffprobe(), [
             "-v", "error", "-show_data_hash", "md5", "-show_entries", "stream=codec_type,codec_name,width,height,sample_rate,channels,extradata_hash:stream_tags=handler_name", "-of", "json", clip,
         ], TimeSpan.FromSeconds(20), ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
-        if (!r.Succeeded) throw new InvalidOperationException(L($"Could not read the clip: {r.FirstError}", $"Não foi possível ler o clipe: {r.FirstError}", $"No se pudo leer el clip: {r.FirstError}"));
+        if (!r.Succeeded) throw new InvalidOperationException(L($"Could not read the clip: {r.FirstError}", $"Não foi possível ler o clipe: {r.FirstError}", $"No se pudo leer el clip: {r.FirstError}", $"Не удалось прочитать клип. {r.RussianError}"));
 
         using var json = JsonDocument.Parse(r.StdOut);
         var video = "";
@@ -513,7 +513,7 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (!r.Succeeded)
         {
             PartFile.Discard(output);
-            throw new InvalidOperationException(L($"Could not compress the clip: {r.FirstError}", $"Não foi possível comprimir o clipe: {r.FirstError}", $"No se pudo comprimir el clip: {r.FirstError}"));
+            throw new InvalidOperationException(L($"Could not compress the clip: {r.FirstError}", $"Não foi possível comprimir o clipe: {r.FirstError}", $"No se pudo comprimir el clip: {r.FirstError}", $"Не удалось сжать клип. {r.RussianError}"));
         }
         return new FileInfo(PartFile.For(output)).Length;
     }
@@ -529,16 +529,16 @@ internal sealed class ClipTools(GhostclipPaths paths, Func<GhostclipConfig> conf
         }
         var choice = cache?.Choose(cfg.Encoder, EncoderInput.Auto)
             ?? throw new InvalidOperationException(L("No hardware encoder has been detected yet. Let Ghostclip record for a moment first.",
-                "Nenhum encoder de hardware foi detectado ainda. Deixe o Ghostclip gravar por um momento antes.", "Aún no se ha detectado ningún encoder de hardware. Deja que Ghostclip grabe un momento antes."));
+                "Nenhum encoder de hardware foi detectado ainda. Deixe o Ghostclip gravar por um momento antes.", "Aún no se ha detectado ningún encoder de hardware. Deja que Ghostclip grabe un momento antes.", "Аппаратный кодировщик пока не найден. Дайте Ghostclip немного времени на запись."));
         return CaptureSettings.From(cfg with { Codec = VideoCodec.H264 }, choice.Encoder, choice.Input).EncoderName;
     }
 
     internal string Ffmpeg() => FfmpegLocator.Find(config().FfmpegPath, AppContext.BaseDirectory)
-        ?? throw new InvalidOperationException(L("FFmpeg was not found.", "O FFmpeg não foi encontrado.", "No se encontró FFmpeg."));
+        ?? throw new InvalidOperationException(L("FFmpeg was not found.", "O FFmpeg não foi encontrado.", "No se encontró FFmpeg.", "FFmpeg не найден."));
 
     internal string Ffprobe()
     {
         var probe = Path.Combine(Path.GetDirectoryName(Ffmpeg())!, "ffprobe.exe");
-        return File.Exists(probe) ? probe : throw new InvalidOperationException(L("ffprobe.exe was not found next to FFmpeg.", "O ffprobe.exe não foi encontrado ao lado do FFmpeg.", "No se encontró ffprobe.exe junto a FFmpeg."));
+        return File.Exists(probe) ? probe : throw new InvalidOperationException(L("ffprobe.exe was not found next to FFmpeg.", "O ffprobe.exe não foi encontrado ao lado do FFmpeg.", "No se encontró ffprobe.exe junto a FFmpeg.", "Рядом с FFmpeg нет файла ffprobe.exe."));
     }
 }

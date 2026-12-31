@@ -122,7 +122,7 @@ public static class ClipMedia
         if (!keyframes.Succeeded)
         {
             throw new InvalidOperationException(UiText.L($"Could not list the clip's keyframes: {(keyframes.TimedOut ? "timed out" : keyframes.FirstError)}",
-                $"Não foi possível listar os keyframes do clipe: {(keyframes.TimedOut ? "tempo esgotado" : keyframes.FirstError)}", $"No se pudieron listar los fotogramas clave del clip: {(keyframes.TimedOut ? "tiempo agotado" : keyframes.FirstError)}"));
+                $"Não foi possível listar os keyframes do clipe: {(keyframes.TimedOut ? "tempo esgotado" : keyframes.FirstError)}", $"No se pudieron listar los fotogramas clave del clip: {(keyframes.TimedOut ? "tiempo agotado" : keyframes.FirstError)}", $"Не удалось найти ключевые кадры в клипе. {keyframes.RussianError}"));
         }
         return ParseKeyframes(keyframes.StdOut);
     }
@@ -131,7 +131,7 @@ public static class ClipMedia
     public static ClipMeta Outline(double duration, int height, double fps, int audioTracks, string videoCodec, IReadOnlyList<double> keys,
         IReadOnlyList<string>? audioTitles = null)
     {
-        if (keys.Count == 0) throw new InvalidOperationException(UiText.L("The clip has no keyframes to trim from.", "O clipe não tem keyframes para cortar.", "El clip no tiene fotogramas clave para recortar."));
+        if (keys.Count == 0) throw new InvalidOperationException(UiText.L("The clip has no keyframes to trim from.", "O clipe não tem keyframes para cortar.", "El clip no tiene fotogramas clave para recortar.", "В клипе нет ключевых кадров для обрезки."));
         return new ClipMeta(duration, height, Math.Round(fps, 2), audioTracks, videoCodec, keys, [], audioTitles);
     }
 
@@ -142,7 +142,7 @@ public static class ClipMedia
         {
             throw new InvalidOperationException(UiText.L(
                 $"Could not read the clip's audio levels: {(peaks is null ? "not measured" : peaks.TimedOut ? "timed out" : peaks.FirstError)}",
-                $"Não foi possível ler os níveis de áudio do clipe: {(peaks is null ? "não medido" : peaks.TimedOut ? "tempo esgotado" : peaks.FirstError)}", $"No se pudieron leer los niveles de audio del clip: {(peaks is null ? "sin medir" : peaks.TimedOut ? "tiempo agotado" : peaks.FirstError)}"));
+                $"Não foi possível ler os níveis de áudio do clipe: {(peaks is null ? "não medido" : peaks.TimedOut ? "tempo esgotado" : peaks.FirstError)}", $"No se pudieron leer los niveles de audio del clip: {(peaks is null ? "sin medir" : peaks.TimedOut ? "tiempo agotado" : peaks.FirstError)}", $"Не удалось определить громкость звука в клипе. {(peaks is null ? "Замер не выполнен." : peaks.RussianError)}"));
         }
         return outline with { Peaks = peaks is null ? [] : ParsePeaks(peaks.StdErr) };
     }

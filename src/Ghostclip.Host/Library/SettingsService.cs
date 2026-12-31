@@ -34,7 +34,7 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
             case "exportSettings":
                 using (var dialog = new SaveFileDialog
                 {
-                    Title = L("Save settings as", "Salvar configurações como", "Guardar configuración como"),
+                    Title = L("Save settings as", "Salvar configurações como", "Guardar configuración como", "Сохранить настройки как"),
                     FileName = "ghostclip-settings.json",
                     Filter = "JSON|*.json",
                 })
@@ -47,19 +47,19 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
             case "importSettings":
                 using (var dialog = new OpenFileDialog
                 {
-                    Title = L("Choose a settings backup", "Escolha um backup de configurações", "Elige una copia de la configuración"),
+                    Title = L("Choose a settings backup", "Escolha um backup de configurações", "Elige una copia de la configuración", "Выберите резервную копию настроек"),
                     Filter = "JSON|*.json",
                     CheckFileExists = true,
                 })
                 {
                     if (dialog.ShowDialog(window) != DialogResult.OK) break;
                     // Far past any real one: the file is read whole, and it could be anything.
-                    if (new FileInfo(dialog.FileName).Length > 1024 * 1024) throw new InvalidOperationException(L("That isn't a Ghostclip settings backup.", "Esse não é um backup de configurações do Ghostclip.", "Eso no es una copia de la configuración de Ghostclip."));
+                    if (new FileInfo(dialog.FileName).Length > 1024 * 1024) throw new InvalidOperationException(L("That isn't a Ghostclip settings backup.", "Esse não é um backup de configurações do Ghostclip.", "Eso no es una copia de la configuración de Ghostclip.", "Выберите резервную копию настроек Ghostclip."));
                     window.Post(new LibraryEvent("imported", Config: ConfigBackup.Import(File.ReadAllText(dialog.FileName), current(), Directory.Exists)));
                 }
                 break;
             case "pickFolder":
-                using (var dialog = new FolderBrowserDialog { Description = L("Where Ghostclip saves clips", "Onde o Ghostclip salva os clipes", "Dónde guarda Ghostclip los clips"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
+                using (var dialog = new FolderBrowserDialog { Description = L("Where Ghostclip saves clips", "Onde o Ghostclip salva os clipes", "Dónde guarda Ghostclip los clips", "Куда сохранять клипы"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
                 {
                     var folder = current().ResolvedClipsFolder;
                     if (Directory.Exists(folder)) dialog.InitialDirectory = folder;
@@ -67,7 +67,7 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
                 }
                 break;
             case "pickBufferFolder":
-                using (var dialog = new FolderBrowserDialog { Description = L("Where Ghostclip keeps the replay buffer", "Onde o Ghostclip guarda o buffer de replay", "Dónde guarda Ghostclip el búfer de repetición"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
+                using (var dialog = new FolderBrowserDialog { Description = L("Where Ghostclip keeps the replay buffer", "Onde o Ghostclip guarda o buffer de replay", "Dónde guarda Ghostclip el búfer de repetición", "Где хранить буфер повтора"), UseDescriptionForTitle = true, ShowNewFolderButton = true })
                 {
                     if (dialog.ShowDialog(window) == DialogResult.OK) window.Post(new LibraryEvent("picked", Op: "bufferFolder", Path: dialog.SelectedPath));
                 }
@@ -75,8 +75,8 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
             case "pickFfmpeg":
                 using (var dialog = new OpenFileDialog
                 {
-                    Title = L("Choose ffmpeg.exe", "Escolha o ffmpeg.exe", "Elige ffmpeg.exe"),
-                    Filter = L("FFmpeg|ffmpeg.exe|Programs|*.exe", "FFmpeg|ffmpeg.exe|Programas|*.exe", "FFmpeg|ffmpeg.exe|Programas|*.exe"),
+                    Title = L("Choose ffmpeg.exe", "Escolha o ffmpeg.exe", "Elige ffmpeg.exe", "Выберите ffmpeg.exe"),
+                    Filter = L("FFmpeg|ffmpeg.exe|Programs|*.exe", "FFmpeg|ffmpeg.exe|Programas|*.exe", "FFmpeg|ffmpeg.exe|Programas|*.exe", "FFmpeg|ffmpeg.exe|Программы|*.exe"),
                     CheckFileExists = true,
                 })
                 {
@@ -141,7 +141,7 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
 
     private void Save(LibraryRequest r)
     {
-        var raw = r.Config ?? throw new InvalidOperationException(L("No settings to save.", "Nenhuma configuração para salvar.", "No hay configuración que guardar."));
+        var raw = r.Config ?? throw new InvalidOperationException(L("No settings to save.", "Nenhuma configuração para salvar.", "No hay configuración que guardar.", "Нет настроек для сохранения."));
         var config = raw.Normalize();
         // The hotkeys as typed: normalizing would quietly swap a common shortcut for the default.
         if ((HotkeyProblem(raw) ?? HotkeyProblem(config)) is { } hotkeyError)
@@ -174,7 +174,7 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
         {
             // Segments in two formats can't be joined: the buffer starts over.
             warnings.Add(L($"Saving restarts recording and clears the last {before!.MaxClipSeconds} s of replay.",
-                $"Salvar reinicia a gravação e apaga os últimos {before!.MaxClipSeconds} s de replay.", $"Guardar reinicia la grabación y borra los últimos {before!.MaxClipSeconds} s de repetición."));
+                $"Salvar reinicia a gravação e apaga os últimos {before!.MaxClipSeconds} s de replay.", $"Guardar reinicia la grabación y borra los últimos {before!.MaxClipSeconds} s de repetición.", $"После сохранения запись начнётся заново. Последние {before!.MaxClipSeconds} с повтора будут потеряны."));
         }
         if (!r.Confirmed && (config.StorageLimitGB > 0 || config.MaxClipAgeDays > 0))
         {
@@ -190,24 +190,24 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
             {
                 warnings.Add(L($"Deleting by age won't run: {root} has no Recycle Bin to send clips to.",
                     $"Apagar por idade não vai funcionar: {root} não tem Lixeira para onde mandar os clipes.",
-                    $"Eliminar por antigüedad no funcionará: {root} no tiene Papelera a la que enviar los clips."));
+                    $"Eliminar por antigüedad no funcionará: {root} no tiene Papelera a la que enviar los clips.", $"Удаление по сроку отключено. На диске {root} нет корзины."));
             }
             else if (old.Count > 0)
             {
                 warnings.Add(L($"{old.Count} clips older than {config.MaxClipAgeDays} days go to the Recycle Bin. Favorites stay.",
                     $"{old.Count} clipes com mais de {config.MaxClipAgeDays} dias vão para a Lixeira. Os favoritos ficam.",
-                    $"{old.Count} clips de más de {config.MaxClipAgeDays} días van a la Papelera. Los favoritos se quedan."));
+                    $"{old.Count} clips de más de {config.MaxClipAgeDays} días van a la Papelera. Los favoritos se quedan.", $"В корзину попадут клипы старше {config.MaxClipAgeDays} дн. Количество: {old.Count}. Избранное останется."));
             }
             if (!readable)
             {
                 warnings.Add(L("The space limit is paused: the file that keeps your favorites can't be read, so nothing is deleted.",
-                    "O limite de espaço está pausado: o arquivo dos favoritos não pode ser lido, então nada é apagado.", "El límite de espacio está en pausa: no se puede leer el archivo de tus favoritos, así que no se borra nada."));
+                    "O limite de espaço está pausado: o arquivo dos favoritos não pode ser lido, então nada é apagado.", "El límite de espacio está en pausa: no se puede leer el archivo de tus favoritos, así que no se borra nada.", "Не удалось прочитать файл избранного. Удаление по размеру приостановлено."));
             }
             if (deleting.Count > 0)
             {
                 var gb = deleting.Sum(c => c.Bytes) / (double)StorageLimit.BytesPerGB;
                 warnings.Add(L($"To fit in {config.StorageLimitGB} GB, your {deleting.Count} oldest clips ({gb:0.0} GB) are deleted for good. Favorites stay.",
-                    $"Para caber em {config.StorageLimitGB} GB, seus {deleting.Count} clipes mais antigos ({gb:0.0} GB) são apagados de vez. Os favoritos ficam.", $"Para caber en {config.StorageLimitGB} GB, tus {deleting.Count} clips más antiguos ({gb:0.0} GB) se eliminan definitivamente. Los favoritos se quedan."));
+                    $"Para caber em {config.StorageLimitGB} GB, seus {deleting.Count} clipes mais antigos ({gb:0.0} GB) são apagados de vez. Os favoritos ficam.", $"Para caber en {config.StorageLimitGB} GB, tus {deleting.Count} clips más antiguos ({gb:0.0} GB) se eliminan definitivamente. Los favoritos se quedan.", $"Чтобы уложиться в {config.StorageLimitGB} ГБ, программа безвозвратно удалит самые старые клипы ({deleting.Count} шт., {gb:0.0} ГБ). Избранное останется."));
             }
         }
         if (!r.Confirmed && warnings.Count > 0)
@@ -238,11 +238,11 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
     {
         if (string.IsNullOrWhiteSpace(config.BufferFolder)) return null;
         var folder = config.BufferFolder.Trim();
-        var message = L($"The replay buffer can't be kept in {folder}. Choose another folder.", $"Não dá para guardar o buffer de replay em {folder}. Escolha outra pasta.", $"No se puede guardar el búfer de repetición en {folder}. Elige otra carpeta.");
+        var message = L($"The replay buffer can't be kept in {folder}. Choose another folder.", $"Não dá para guardar o buffer de replay em {folder}. Escolha outra pasta.", $"No se puede guardar el búfer de repetición en {folder}. Elige otra carpeta.", $"Нельзя хранить буфер повтора в папке {folder}. Выберите другую папку.");
         if (!GhostclipPaths.CanHoldBuffer(folder))
         {
             return L($"The replay buffer can't be kept in {folder}: FFmpeg can't work in a path with % or #. Choose another folder.",
-                $"Não dá para guardar o buffer de replay em {folder}: o FFmpeg não funciona num caminho com % ou #. Escolha outra pasta.", $"No se puede guardar el búfer de repetición en {folder}: FFmpeg no funciona en una ruta con % o #. Elige otra carpeta.");
+                $"Não dá para guardar o buffer de replay em {folder}: o FFmpeg não funciona num caminho com % ou #. Escolha outra pasta.", $"No se puede guardar el búfer de repetición en {folder}: FFmpeg no funciona en una ruta con % o #. Elige otra carpeta.", $"Путь {folder} содержит % или #. FFmpeg не поддерживает такие пути. Выберите другую папку для буфера повтора.");
         }
         if (!Path.IsPathFullyQualified(folder)) return message;
         try
@@ -270,14 +270,14 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
         if (keys.Distinct().Count() < keys.Count)
         {
             return L("Saving a clip, saving a short clip, taking a screenshot, recording a session, muting the microphone, pausing recording and marking a session can't share a hotkey.",
-                "Salvar clipe, salvar clipe curto, tirar print, gravar sessão, mutar o microfone, pausar a gravação e marcar a sessão não podem usar a mesma hotkey.", "Guardar un clip, guardar un clip corto, hacer una captura, grabar una sesión, silenciar el micrófono, pausar la grabación y marcar la sesión no pueden compartir la misma tecla.");
+                "Salvar clipe, salvar clipe curto, tirar print, gravar sessão, mutar o microfone, pausar a gravação e marcar a sessão não podem usar a mesma hotkey.", "Guardar un clip, guardar un clip corto, hacer una captura, grabar una sesión, silenciar el micrófono, pausar la grabación y marcar la sesión no pueden compartir la misma tecla.", "Выберите разные горячие клавиши для клипа, короткого клипа, снимка экрана, записи сеанса, микрофона, паузы и закладки.");
         }
         return null;
     }
 
     private static string Unreadable(string? error) => L(
         $"config.json can't be read ({error}). Fix the file, or delete it to start from the defaults; nothing is saved from here until then.",
-        $"Não foi possível ler o config.json ({error}). Corrija o arquivo ou apague-o para começar dos padrões; nada é salvo daqui até lá.", $"No se puede leer config.json ({error}). Corrige el archivo o bórralo para empezar con los valores predeterminados; hasta entonces no se guarda nada desde aquí.");
+        $"Não foi possível ler o config.json ({error}). Corrija o arquivo ou apague-o para começar dos padrões; nada é salvo daqui até lá.", $"No se puede leer config.json ({error}). Corrige el archivo o bórralo para empezar con los valores predeterminados; hasta entonces no se guarda nada desde aquí.", "Не удалось прочитать config.json. Исправьте файл или удалите его для сброса настроек. До этого сохранить изменения нельзя.");
 
     // What the recorder measured working on this PC, for marking the encoder choices.
     private IReadOnlyList<string> DetectedEncoders()

@@ -35,7 +35,7 @@ public static class ConfigBackup
             if (number > Version)
             {
                 throw new InvalidOperationException(UiText.L("This backup was made by a newer Ghostclip. Update first.",
-                    "Este backup foi feito por um Ghostclip mais novo. Atualize primeiro.", "Esta copia la hizo un Ghostclip más nuevo. Actualiza primero."));
+                    "Este backup foi feito por um Ghostclip mais novo. Atualize primeiro.", "Esta copia la hizo un Ghostclip más nuevo. Actualiza primero.", "Копия создана в более новой версии Ghostclip. Сначала обновите программу."));
             }
             imported = settings.Deserialize(CoreJson.Default.GhostclipConfig) ?? throw new InvalidOperationException(NotABackup());
         }
@@ -57,5 +57,5 @@ public static class ConfigBackup
     private static string? Folder(string? imported, string? current, Func<string, bool> exists) =>
         imported is null || exists(imported) ? imported : current;
 
-    private static string NotABackup() => UiText.L("That isn't a Ghostclip settings backup.", "Esse não é um backup de configurações do Ghostclip.", "Eso no es una copia de la configuración de Ghostclip.");
+    private static string NotABackup() => UiText.L("That isn't a Ghostclip settings backup.", "Esse não é um backup de configurações do Ghostclip.", "Eso no es una copia de la configuración de Ghostclip.", "Выберите резервную копию настроек Ghostclip.");
 }

@@ -9,27 +9,34 @@ public sealed record GpuInfo(string Name, string? Driver, int Width, int Height,
 /// <summary>
 /// The text "Copy diagnostics" puts on the clipboard: what a tester pastes back after
 /// an FPS test, so the GPU, the capture path and the priority that ran are known
-/// without anyone opening a log. English, like the logs it quotes.
+/// without anyone opening a log. Quoted log lines remain in English.
 /// </summary>
 public static class DiagnosticsReport
 {
     public static string Build(string appVersion, string os, IReadOnlyList<GpuInfo> gpus, GhostclipConfig config, IReadOnlyList<string> workerLog)
     {
+        var russian = UiText.Code == "ru";
         var sb = new StringBuilder();
         sb.AppendLine(CultureInfo.InvariantCulture, $"Ghostclip {appVersion}");
         sb.AppendLine(CultureInfo.InvariantCulture, $"Windows: {os}");
         foreach (var gpu in gpus)
         {
-            sb.Append(CultureInfo.InvariantCulture, $"GPU: {gpu.Name}");
-            if (!string.IsNullOrWhiteSpace(gpu.Driver)) sb.Append(CultureInfo.InvariantCulture, $", driver {gpu.Driver}");
-            if (gpu.Width > 0 && gpu.Height > 0) sb.Append(CultureInfo.InvariantCulture, $", {gpu.Width}x{gpu.Height} @ {gpu.RefreshHz} Hz");
+            sb.Append(CultureInfo.InvariantCulture, $"{(russian ? "Видеокарта" : "GPU")}: {gpu.Name}");
+            if (!string.IsNullOrWhiteSpace(gpu.Driver)) sb.Append(CultureInfo.InvariantCulture, $", {(russian ? "драйвер" : "driver")} {gpu.Driver}");
+            if (gpu.Width > 0 && gpu.Height > 0) sb.Append(CultureInfo.InvariantCulture, $", {gpu.Width}x{gpu.Height} @ {gpu.RefreshHz} {(russian ? "Гц" : "Hz")}");
             sb.AppendLine();
         }
-        var resolution = config.OutputHeight > 0 ? $"{config.OutputHeight}p" : "monitor";
-        sb.AppendLine(CultureInfo.InvariantCulture,
+        var resolution = config.OutputHeight > 0 ? $"{config.OutputHeight}p" : russian ? "монитор" : "monitor";
+        if (russian)
+        {
+            sb.AppendLine(CultureInfo.InvariantCulture,
+                $"Настройки: захват {config.Capture}, приоритет игр {(config.GamePriority ? "вкл." : "выкл.")}, кодировщик {config.Encoder}, вход {config.Input}, " +
+                $"{config.Codec}, {config.Fps} кадр/с, {config.BitrateMbps} Мбит/с, разрешение {resolution}");
+        }
+        else sb.AppendLine(CultureInfo.InvariantCulture,
             $"Settings: capture {config.Capture}, games first {(config.GamePriority ? "on" : "off")}, encoder {config.Encoder}, input {config.Input}, " +
             $"{config.Codec}, {config.Fps} fps, {config.BitrateMbps} Mbps, resolution {resolution}");
-        sb.AppendLine(Latest(workerLog, "Recording with ") ?? "Recording: not in today's log");
+        sb.AppendLine(Latest(workerLog, "Recording with ") ?? (russian ? "В журнале за сегодня нет сведений о записи" : "Recording: not in today's log"));
         if (Latest(workerLog, "Recorder priority:") is { } priority) sb.AppendLine(priority);
         return sb.ToString().TrimEnd();
     }

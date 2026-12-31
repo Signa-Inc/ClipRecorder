@@ -124,12 +124,12 @@ internal sealed partial class LibraryWindow : Form
             // WebView2 only fills its control: for the page's full screen, the window has to cover the screen.
             core.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(core.ContainsFullScreenElement);
             // In the right language from the first paint; a change later arrives as a "language" event.
-            core.Navigate($"https://{AppHost}/index.html?lang={UiText.LibraryCode}");
+            core.Navigate($"https://{AppHost}/index.html?lang={UiText.Code}");
         }
         catch (Exception ex) when (ex is COMException or WebView2RuntimeNotFoundException or IOException or UnauthorizedAccessException)
         {
             _log.Error(ex, "Could not start the library page");
-            MessageBox.Show(L($"The clip library couldn't start: {ex.Message}", $"A biblioteca de clipes não conseguiu abrir: {ex.Message}", $"La biblioteca de clips no pudo abrirse: {ex.Message}"),
+            MessageBox.Show(L($"The clip library couldn't start: {ex.Message}", $"A biblioteca de clipes não conseguiu abrir: {ex.Message}", $"La biblioteca de clips no pudo abrirse: {ex.Message}", "Не удалось открыть галерею."),
                 "Ghostclip", MessageBoxButtons.OK, MessageBoxIcon.Warning);
             Close();
         }
@@ -159,7 +159,7 @@ internal sealed partial class LibraryWindow : Form
     {
         if (e.CloseReason == CloseReason.UserClosing && _bridge.HasRunningJobs &&
             MessageBox.Show(this, L("Ghostclip is still working on a clip. Close and stop it?",
-                    "O Ghostclip ainda está trabalhando num clipe. Fechar e interromper?", "Ghostclip todavía está trabajando en un clip. ¿Cerrar e interrumpirlo?"), "Ghostclip",
+                    "O Ghostclip ainda está trabalhando num clipe. Fechar e interromper?", "Ghostclip todavía está trabajando en un clip. ¿Cerrar e interrumpirlo?", "Ghostclip ещё обрабатывает клип. Прервать обработку и закрыть окно?"), "Ghostclip",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes)
         {
             e.Cancel = true;

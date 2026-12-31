@@ -144,7 +144,7 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
                 {
                     await FailAsync(UiText.L(
                         $"The replay buffer folder can't be used: {BufferDir}. Plug its drive in, or choose another folder in Settings.",
-                        $"Não dá para usar a pasta do buffer de replay: {BufferDir}. Conecte o disco ou escolha outra pasta em Configurações.", $"No se puede usar la carpeta del búfer de repetición: {BufferDir}. Conecta el disco o elige otra carpeta en Configuración."), ct, retry: true).ConfigureAwait(false);
+                        $"Não dá para usar a pasta do buffer de replay: {BufferDir}. Conecte o disco ou escolha outra pasta em Configurações.", $"No se puede usar la carpeta del búfer de repetición: {BufferDir}. Conecta el disco o elige otra carpeta en Configuración.", $"Папка буфера повтора недоступна: {BufferDir}. Подключите диск или выберите другую папку в настройках."), ct, retry: true).ConfigureAwait(false);
                     continue;
                 }
 
@@ -153,7 +153,7 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
                 {
                     await FailAsync(UiText.L(
                         "FFmpeg was not found. Put it in the ffmpeg folder next to Ghostclip or set ffmpegPath in config.json.",
-                        "O FFmpeg não foi encontrado. Coloque-o na pasta ffmpeg ao lado do Ghostclip ou defina ffmpegPath no config.json.", "No se encontró FFmpeg. Colócalo en la carpeta ffmpeg junto a Ghostclip o define ffmpegPath en config.json."), ct, retry: true).ConfigureAwait(false);
+                        "O FFmpeg não foi encontrado. Coloque-o na pasta ffmpeg ao lado do Ghostclip ou defina ffmpegPath no config.json.", "No se encontró FFmpeg. Colócalo en la carpeta ffmpeg junto a Ghostclip o define ffmpegPath en config.json.", "FFmpeg не найден. Поместите его в папку ffmpeg рядом с Ghostclip или укажите ffmpegPath в config.json."), ct, retry: true).ConfigureAwait(false);
                     continue;
                 }
 
@@ -185,7 +185,7 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
                     {
                         var message = UiText.L(
                             "No hardware encoder (NVENC, AMF or QuickSync) works on this PC. Ghostclip does not record with a CPU encoder.",
-                            "Nenhum encoder de hardware (NVENC, AMF ou QuickSync) funciona neste PC. O Ghostclip não grava com encoder de CPU.", "Ningún encoder de hardware (NVENC, AMF o QuickSync) funciona en este PC. Ghostclip no graba con un encoder de CPU.");
+                            "Nenhum encoder de hardware (NVENC, AMF ou QuickSync) funciona neste PC. O Ghostclip não grava com encoder de CPU.", "Ningún encoder de hardware (NVENC, AMF o QuickSync) funciona en este PC. Ghostclip no graba con un encoder de CPU.", "Нет рабочего аппаратного кодировщика (NVENC, AMF или QuickSync). Ghostclip не поддерживает запись с помощью процессора.");
                         _log.Error("{Message}", message);
                         await SendAsync(new IpcMessage { Type = IpcType.Error, Message = message, Fatal = true }, ct).ConfigureAwait(false);
                     }

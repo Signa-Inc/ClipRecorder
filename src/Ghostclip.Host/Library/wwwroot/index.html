@@ -12,244 +12,244 @@
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11a7 7 0 0 1 14 0v7l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5L5 18z"/><path d="M10 10h.01M14 10h.01"/></svg>
       <span>GHOSTCLIP</span>
     </div>
-    <div id="badge" class="badge mono" title="What the recorder is doing" data-pt-title="O que o gravador está fazendo" data-es-title="Lo que está haciendo el grabador"><span class="dot"></span><span id="badge-text">CHECKING</span></div>
-    <nav id="games" aria-label="Games" data-pt-label="Jogos" data-es-label="Juegos"></nav>
+    <div id="badge" class="badge mono" title="What the recorder is doing" data-pt-title="O que o gravador está fazendo" data-es-title="Lo que está haciendo el grabador" data-ru-title="Состояние записи"><span class="dot"></span><span id="badge-text">CHECKING</span></div>
+    <nav id="games" aria-label="Games" data-pt-label="Jogos" data-es-label="Juegos" data-ru-label="Игры"></nav>
     <div class="side-foot">
       <div id="update" class="update-card" hidden>
-        <div class="update-head mono" data-pt="ATUALIZAÇÃO" data-es="ACTUALIZACIÓN">UPDATE</div>
+        <div class="update-head mono" data-pt="ATUALIZAÇÃO" data-es="ACTUALIZACIÓN" data-ru="ОБНОВЛЕНИЕ">UPDATE</div>
         <div id="update-text"></div>
         <button id="update-now" class="act primary small" type="button"></button>
         <button id="update-notes" class="link" type="button"></button>
       </div>
-      <button id="nav-keys" class="game" type="button"><span class="name" data-pt="Teclas (?)" data-es="Teclas (?)">Keys (?)</span></button>
+      <button id="nav-keys" class="game" type="button"><span class="name" data-pt="Teclas (?)" data-es="Teclas (?)" data-ru="Клавиши (?)">Keys (?)</span></button>
       <button id="nav-settings" class="game" type="button">
-        <span class="name with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-pt="Configurações" data-es="Configuración">Settings</span></span>
+        <span class="name with-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span data-pt="Configurações" data-es="Configuración" data-ru="Настройки">Settings</span></span>
       </button>
       <div id="total" class="mono muted"></div>
-      <div id="cost" class="mono muted" hidden title="What Ghostclip's tray, recorder and FFmpeg use now. CPU is a share of the whole PC, as in Task Manager, and the disk is how fast the replay buffer is written. The library window isn't counted, and the GPU isn't measured." data-pt-title="O que a bandeja, o gravador e o FFmpeg do Ghostclip usam agora. A CPU é uma parte do PC inteiro, como no Gerenciador de Tarefas, e o disco é a velocidade com que o buffer de replay é gravado. A janela da biblioteca não entra na conta, e a GPU não é medida." data-es-title="Lo que usan ahora la bandeja, el grabador y el FFmpeg de Ghostclip. La CPU es una parte del PC entero, como en el Administrador de tareas, y el disco es la velocidad a la que se escribe el búfer de repetición. La ventana de la biblioteca no cuenta, y la GPU no se mide."></div>
-      <button id="open-folder" class="link mono" type="button" data-pt="Abrir pasta" data-es="Abrir carpeta">Open folder</button>
+      <div id="cost" class="mono muted" hidden title="What Ghostclip's tray, recorder and FFmpeg use now. CPU is a share of the whole PC, as in Task Manager, and the disk is how fast the replay buffer is written. The library window isn't counted, and the GPU isn't measured." data-pt-title="O que a bandeja, o gravador e o FFmpeg do Ghostclip usam agora. A CPU é uma parte do PC inteiro, como no Gerenciador de Tarefas, e o disco é a velocidade com que o buffer de replay é gravado. A janela da biblioteca não entra na conta, e a GPU não é medida." data-es-title="Lo que usan ahora la bandeja, el grabador y el FFmpeg de Ghostclip. La CPU es una parte del PC entero, como en el Administrador de tareas, y el disco es la velocidad a la que se escribe el búfer de repetición. La ventana de la biblioteca no cuenta, y la GPU no se mide." data-ru-title="Нагрузка от значка у часов, модуля записи и FFmpeg в Ghostclip. Загрузка процессора указана для всего компьютера, как в диспетчере задач. Для диска показана скорость записи буфера повтора. Окно галереи не учитывается. Нагрузка на видеокарту не измеряется."></div>
+      <button id="open-folder" class="link mono" type="button" data-pt="Abrir pasta" data-es="Abrir carpeta" data-ru="Открыть папку">Open folder</button>
     </div>
   </aside>
 
   <main>
     <section id="library" class="view">
       <header class="bar">
-        <input id="search" type="search" placeholder="Search clips" data-pt-placeholder="Buscar clipes" data-es-placeholder="Buscar clips" spellcheck="false" autocomplete="off">
-        <button id="play-all" class="act" type="button" title="Plays the videos in this list one after another" data-pt-title="Toca os vídeos desta lista um depois do outro" data-es-title="Reproduce los videos de esta lista uno tras otro">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span data-pt="Tocar todos" data-es="Reproducir todos">Play all</span>
+        <input id="search" type="search" placeholder="Search clips" data-pt-placeholder="Buscar clipes" data-es-placeholder="Buscar clips" data-ru-placeholder="Поиск клипов" spellcheck="false" autocomplete="off">
+        <button id="play-all" class="act" type="button" title="Plays the videos in this list one after another" data-pt-title="Toca os vídeos desta lista um depois do outro" data-es-title="Reproduce los videos de esta lista uno tras otro" data-ru-title="Воспроизвести все видео из списка по очереди">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg><span data-pt="Tocar todos" data-es="Reproducir todos" data-ru="Смотреть все">Play all</span>
         </button>
-        <select id="kind" class="field" aria-label="Show" data-pt-label="Mostrar" data-es-label="Mostrar">
-          <option value="all" data-pt="Tudo" data-es="Todo">Everything</option>
-          <option value="videos" data-pt="Só vídeos" data-es="Solo videos">Videos only</option>
-          <option value="images" data-pt="Só imagens" data-es="Solo imágenes">Images only</option>
+        <select id="kind" class="field" aria-label="Show" data-pt-label="Mostrar" data-es-label="Mostrar" data-ru-label="Показать">
+          <option value="all" data-pt="Tudo" data-es="Todo" data-ru="Всё">Everything</option>
+          <option value="videos" data-pt="Só vídeos" data-es="Solo videos" data-ru="Только видео">Videos only</option>
+          <option value="images" data-pt="Só imagens" data-es="Solo imágenes" data-ru="Только снимки">Images only</option>
         </select>
-        <select id="since" class="field" aria-label="From when" data-pt-label="De quando" data-es-label="De cuándo">
-          <option value="all" data-pt="Qualquer data" data-es="Cualquier fecha">Any date</option>
-          <option value="today" data-pt="Hoje" data-es="Hoy">Today</option>
-          <option value="7" data-pt="Últimos 7 dias" data-es="Últimos 7 días">Last 7 days</option>
-          <option value="30" data-pt="Últimos 30 dias" data-es="Últimos 30 días">Last 30 days</option>
+        <select id="since" class="field" aria-label="From when" data-pt-label="De quando" data-es-label="De cuándo" data-ru-label="Период">
+          <option value="all" data-pt="Qualquer data" data-es="Cualquier fecha" data-ru="За всё время">Any date</option>
+          <option value="today" data-pt="Hoje" data-es="Hoy" data-ru="Сегодня">Today</option>
+          <option value="7" data-pt="Últimos 7 dias" data-es="Últimos 7 días" data-ru="За 7 дней">Last 7 days</option>
+          <option value="30" data-pt="Últimos 30 dias" data-es="Últimos 30 días" data-ru="За 30 дней">Last 30 days</option>
         </select>
-        <select id="card-size" class="field" aria-label="Card size" data-pt-label="Tamanho dos cartões" data-es-label="Tamaño de las tarjetas">
-          <option value="medium" data-pt="Médios" data-es="Medianas">Medium</option>
-          <option value="small" data-pt="Pequenos" data-es="Pequeñas">Small</option>
-          <option value="large" data-pt="Grandes" data-es="Grandes">Large</option>
+        <select id="card-size" class="field" aria-label="Card size" data-pt-label="Tamanho dos cartões" data-es-label="Tamaño de las tarjetas" data-ru-label="Размер карточек">
+          <option value="medium" data-pt="Médios" data-es="Medianas" data-ru="Средние">Medium</option>
+          <option value="small" data-pt="Pequenos" data-es="Pequeñas" data-ru="Мелкие">Small</option>
+          <option value="large" data-pt="Grandes" data-es="Grandes" data-ru="Крупные">Large</option>
         </select>
-        <select id="sort" class="field" aria-label="Sort by" data-pt-label="Ordenar por" data-es-label="Ordenar por">
-          <option value="newest" data-pt="Mais novos" data-es="Más recientes">Newest</option>
-          <option value="oldest" data-pt="Mais antigos" data-es="Más antiguos">Oldest</option>
-          <option value="largest" data-pt="Maiores" data-es="Más grandes">Largest</option>
-          <option value="longest" data-pt="Mais longos" data-es="Más largos">Longest</option>
+        <select id="sort" class="field" aria-label="Sort by" data-pt-label="Ordenar por" data-es-label="Ordenar por" data-ru-label="Сортировка">
+          <option value="newest" data-pt="Mais novos" data-es="Más recientes" data-ru="Сначала новые">Newest</option>
+          <option value="oldest" data-pt="Mais antigos" data-es="Más antiguos" data-ru="Сначала старые">Oldest</option>
+          <option value="largest" data-pt="Maiores" data-es="Más grandes" data-ru="По размеру">Largest</option>
+          <option value="longest" data-pt="Mais longos" data-es="Más largos" data-ru="По длине">Longest</option>
         </select>
         <span id="count" class="mono muted"></span>
       </header>
       <div id="problem" class="problem" role="alert" hidden>
-        <strong data-pt="O Ghostclip não está gravando" data-es="Ghostclip no está grabando">Ghostclip isn't recording</strong>
+        <strong data-pt="O Ghostclip não está gravando" data-es="Ghostclip no está grabando" data-ru="Ghostclip не ведёт запись">Ghostclip isn't recording</strong>
         <span id="problem-text"></span>
       </div>
       <div id="grid"></div>
       <div id="selbar" class="savebar" hidden>
         <span id="selbar-text"></span>
-        <button id="sel-all" class="act" type="button" data-pt="Selecionar tudo" data-es="Seleccionar todo">Select all</button>
-        <button id="sel-join" class="act" type="button" title="One video from these clips, oldest first, without re-encoding" data-pt-title="Um vídeo só com estes clipes, do mais antigo ao mais novo, sem recodificar" data-es-title="Un solo video con estos clips, del más antiguo al más reciente, sin recodificar" data-pt="Juntar" data-es="Unir">Join</button>
-        <button id="sel-game" class="act" type="button" title="For when the wrong game was in front at the save" data-pt-title="Para quando o jogo errado estava na frente ao salvar" data-es-title="Para cuando el juego equivocado estaba delante al guardar" data-pt="Mudar de jogo" data-es="Cambiar de juego">Change game</button>
+        <button id="sel-all" class="act" type="button" data-pt="Selecionar tudo" data-es="Seleccionar todo" data-ru="Выбрать всё">Select all</button>
+        <button id="sel-join" class="act" type="button" title="One video from these clips, oldest first, without re-encoding" data-pt-title="Um vídeo só com estes clipes, do mais antigo ao mais novo, sem recodificar" data-es-title="Un solo video con estos clips, del más antiguo al más reciente, sin recodificar" data-ru-title="Объединить клипы от старого к новому в одно видео без перекодирования" data-pt="Juntar" data-es="Unir" data-ru="Объединить">Join</button>
+        <button id="sel-game" class="act" type="button" title="For when the wrong game was in front at the save" data-pt-title="Para quando o jogo errado estava na frente ao salvar" data-es-title="Para cuando el juego equivocado estaba delante al guardar" data-ru-title="Если при сохранении было активно окно другой игры" data-pt="Mudar de jogo" data-es="Cambiar de juego" data-ru="Сменить игру">Change game</button>
         <form id="sel-game-form" class="sel-game" hidden>
-          <input id="sel-game-name" class="field" type="text" list="game-names" spellcheck="false" autocomplete="off" aria-label="Game" data-pt-label="Jogo" data-es-label="Juego">
+          <input id="sel-game-name" class="field" type="text" list="game-names" spellcheck="false" autocomplete="off" aria-label="Game" data-pt-label="Jogo" data-es-label="Juego" data-ru-label="Игра">
           <datalist id="game-names"></datalist>
-          <button id="sel-game-yes" class="act primary" type="submit" data-pt="Mover" data-es="Mover">Move</button>
-          <button id="sel-game-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar">Cancel</button>
+          <button id="sel-game-yes" class="act primary" type="submit" data-pt="Mover" data-es="Mover" data-ru="Перенести">Move</button>
+          <button id="sel-game-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar" data-ru="Отмена">Cancel</button>
         </form>
         <button id="sel-favorite" class="act" type="button"></button>
         <button id="sel-bin" class="act" type="button"></button>
         <button id="sel-cancel" class="act" type="button"></button>
       </div>
       <div id="empty" class="empty" hidden>
-        <h1 data-pt="Seus clipes aparecem aqui" data-es="Tus clips aparecen aquí">Your clips show up here</h1>
+        <h1 data-pt="Seus clipes aparecem aqui" data-es="Tus clips aparecen aquí" data-ru="Здесь появятся ваши клипы">Your clips show up here</h1>
         <p id="empty-hint"></p>
-        <button id="empty-folder" class="act" type="button" data-pt="Abrir pasta" data-es="Abrir carpeta">Open folder</button>
+        <button id="empty-folder" class="act" type="button" data-pt="Abrir pasta" data-es="Abrir carpeta" data-ru="Открыть папку">Open folder</button>
       </div>
-      <p id="no-match" class="muted no-match" hidden data-pt="Nenhum clipe encontrado." data-es="No se encontró ningún clip.">No clips match.</p>
+      <p id="no-match" class="muted no-match" hidden data-pt="Nenhum clipe encontrado." data-es="No se encontró ningún clip." data-ru="Клипы не найдены.">No clips match.</p>
     </section>
 
     <section id="settings" class="view" hidden>
       <header class="bar">
-        <h1 class="view-title" data-pt="Configurações" data-es="Configuración">Settings</h1>
+        <h1 class="view-title" data-pt="Configurações" data-es="Configuración" data-ru="Настройки">Settings</h1>
       </header>
       <div id="settings-form" class="settings"></div>
       <div id="savebar" class="savebar" hidden>
-        <span id="savebar-text">Unsaved changes</span>
-        <button id="s-discard" class="act" type="button" data-pt="Descartar" data-es="Descartar">Discard</button>
-        <button id="s-save" class="act primary" type="button">Save</button>
+        <span id="savebar-text" data-pt="Unsaved changes" data-es="Unsaved changes" data-ru="Есть несохранённые изменения">Unsaved changes</span>
+        <button id="s-discard" class="act" type="button" data-pt="Descartar" data-es="Descartar" data-ru="Отменить">Discard</button>
+        <button id="s-save" class="act primary" type="button" data-pt="Save" data-es="Save" data-ru="Сохранить">Save</button>
       </div>
     </section>
 
     <section id="clip" class="view" hidden>
       <header class="bar">
-        <button id="back" class="icon" type="button" aria-label="Back to the library" data-pt-label="Voltar para a biblioteca" data-es-label="Volver a la biblioteca">
+        <button id="back" class="icon" type="button" aria-label="Back to the library" data-pt-label="Voltar para a biblioteca" data-es-label="Volver a la biblioteca" data-ru-label="Вернуться в галерею">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
         </button>
-        <button id="c-prev" class="icon" type="button" aria-label="Previous clip" data-pt-label="Clipe anterior" data-es-label="Clip anterior" title="Previous clip (P)" data-pt-title="Clipe anterior (P)" data-es-title="Clip anterior (P)">
+        <button id="c-prev" class="icon" type="button" aria-label="Previous clip" data-pt-label="Clipe anterior" data-es-label="Clip anterior" data-ru-label="Предыдущий клип" title="Previous clip (P)" data-pt-title="Clipe anterior (P)" data-es-title="Clip anterior (P)" data-ru-title="Предыдущий клип (P)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
         </button>
-        <button id="c-next" class="icon" type="button" aria-label="Next clip" data-pt-label="Próximo clipe" data-es-label="Clip siguiente" title="Next clip (N)" data-pt-title="Próximo clipe (N)" data-es-title="Clip siguiente (N)">
+        <button id="c-next" class="icon" type="button" aria-label="Next clip" data-pt-label="Próximo clipe" data-es-label="Clip siguiente" data-ru-label="Следующий клип" title="Next clip (N)" data-pt-title="Próximo clipe (N)" data-es-title="Clip siguiente (N)" data-ru-title="Следующий клип (N)">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
         </button>
         <span id="clip-game"></span>
-        <button id="clip-source" class="link mono" type="button" hidden title="Open the clip this copy was made from" data-pt-title="Abrir o clipe de onde esta cópia saiu" data-es-title="Abrir el clip del que salió esta copia"></button>
+        <button id="clip-source" class="link mono" type="button" hidden title="Open the clip this copy was made from" data-pt-title="Abrir o clipe de onde esta cópia saiu" data-es-title="Abrir el clip del que salió esta copia" data-ru-title="Открыть исходный клип"></button>
         <span id="seq-info" class="mono accent" hidden></span>
         <span id="clip-info" class="mono muted"></span>
       </header>
       <div class="stage">
         <video id="video" preload="metadata" disablepictureinpicture></video>
         <img id="image" alt="" hidden>
-        <div id="vframe" role="slider" tabindex="0" aria-label="Part of the picture to keep" data-pt-label="Parte da imagem que fica" data-es-label="Parte de la imagen que se conserva" aria-valuemin="0" aria-valuemax="100" hidden></div>
-        <div id="no-video" class="no-video" hidden data-pt="Este PC não consegue mostrar a imagem deste vídeo aqui (o HEVC precisa das Extensões de Vídeo HEVC da Microsoft Store). Você ainda pode cortar, comprimir e copiar o clipe." data-es="Este PC no puede mostrar la imagen de este video aquí (HEVC necesita las Extensiones de video HEVC de Microsoft Store). Aun así puedes recortar, comprimir y copiar el clip.">This PC can't show this video's picture here (HEVC needs the HEVC Video Extensions from the Microsoft Store). You can still trim, compress and copy the clip.</div>
+        <div id="vframe" role="slider" tabindex="0" aria-label="Part of the picture to keep" data-pt-label="Parte da imagem que fica" data-es-label="Parte de la imagen que se conserva" data-ru-label="Область кадра для сохранения" aria-valuemin="0" aria-valuemax="100" hidden></div>
+        <div id="no-video" class="no-video" hidden data-pt="Este PC não consegue mostrar a imagem deste vídeo aqui (o HEVC precisa das Extensões de Vídeo HEVC da Microsoft Store). Você ainda pode cortar, comprimir e copiar o clipe." data-es="Este PC no puede mostrar la imagen de este video aquí (HEVC necesita las Extensiones de video HEVC de Microsoft Store). Aun así puedes recortar, comprimir y copiar el clip." data-ru="Не удаётся показать видео на этом компьютере. Для HEVC нужны расширения видео HEVC из Microsoft Store. Клип всё равно можно обрезать, сжать и скопировать.">This PC can't show this video's picture here (HEVC needs the HEVC Video Extensions from the Microsoft Store). You can still trim, compress and copy the clip.</div>
         <div id="play-hint" aria-hidden="true">
           <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         </div>
       </div>
-      <div id="timeline" title="Arrows seek, Shift+arrows finer, comma and period by frame, I and O mark the trim, &lt; and &gt; change the speed, B and Shift+B jump between bookmarks" data-pt-title="Setas navegam, Shift+setas com mais precisão, vírgula e ponto quadro a quadro, I e O marcam o corte, &lt; e &gt; mudam a velocidade, B e Shift+B pulam entre marcadores" data-es-title="Las flechas avanzan o retroceden, Shift+flechas con más precisión, coma y punto fotograma a fotograma, I y O marcan el recorte, &lt; y &gt; cambian la velocidad, B y Shift+B saltan entre marcadores">
+      <div id="timeline" title="Arrows seek, Shift+arrows finer, comma and period by frame, I and O mark the trim, &lt; and &gt; change the speed, B and Shift+B jump between bookmarks" data-pt-title="Setas navegam, Shift+setas com mais precisão, vírgula e ponto quadro a quadro, I e O marcam o corte, &lt; e &gt; mudam a velocidade, B e Shift+B pulam entre marcadores" data-es-title="Las flechas avanzan o retroceden, Shift+flechas con más precisión, coma y punto fotograma a fotograma, I y O marcan el recorte, &lt; y &gt; cambian la velocidad, B y Shift+B saltan entre marcadores" data-ru-title="Стрелки для перемотки, Shift со стрелками для точной перемотки, запятая и точка для перехода по кадрам. I и O задают границы обрезки, &lt; и &gt; меняют скорость, B и Shift+B переключают закладки.">
         <canvas id="wave"></canvas>
         <div id="range"></div>
-        <div id="h-start" class="handle" role="slider" aria-label="Trim start" data-pt-label="Início do corte" data-es-label="Inicio del recorte" tabindex="0"></div>
-        <div id="h-end" class="handle" role="slider" aria-label="Trim end" data-pt-label="Fim do corte" data-es-label="Fin del recorte" tabindex="0"></div>
+        <div id="h-start" class="handle" role="slider" aria-label="Trim start" data-pt-label="Início do corte" data-es-label="Inicio del recorte" data-ru-label="Начало обрезки" tabindex="0"></div>
+        <div id="h-end" class="handle" role="slider" aria-label="Trim end" data-pt-label="Fim do corte" data-es-label="Fin del recorte" data-ru-label="Конец обрезки" tabindex="0"></div>
         <div id="playhead"></div>
         <div id="scrub" class="scrub" hidden aria-hidden="true"><video id="scrub-video" muted preload="auto"></video><span id="scrub-time" class="mono"></span></div>
       </div>
       <div class="times mono">
         <span>00:00</span>
         <span id="t-range" class="accent"></span>
-        <button id="loud-toggle" class="link mono" type="button" hidden aria-pressed="true" title="Where the sound stands out in this recording: B jumps to the next, Shift+B to the previous" data-pt-title="Onde o som se destaca nesta gravação: B pula para o próximo, Shift+B para o anterior" data-es-title="Donde el sonido destaca en esta grabación: B salta al siguiente, Shift+B al anterior"></button>
-        <button id="zoom-fit" class="link mono" type="button" hidden data-pt="VER TUDO" data-es="VER TODO" title="Zoomed in: back to the whole clip (0)" data-pt-title="Com zoom: voltar ao clipe inteiro (0)" data-es-title="Con zoom: volver al clip entero (0)">SHOW ALL</button>
+        <button id="loud-toggle" class="link mono" type="button" hidden aria-pressed="true" title="Where the sound stands out in this recording: B jumps to the next, Shift+B to the previous" data-pt-title="Onde o som se destaca nesta gravação: B pula para o próximo, Shift+B para o anterior" data-es-title="Donde el sonido destaca en esta grabación: B salta al siguiente, Shift+B al anterior" data-ru-title="Громкие моменты записи. B переходит к следующему, Shift+B к предыдущему"></button>
+        <button id="zoom-fit" class="link mono" type="button" hidden data-pt="VER TUDO" data-es="VER TODO" data-ru="ПОКАЗАТЬ ВСЁ" title="Zoomed in: back to the whole clip (0)" data-pt-title="Com zoom: voltar ao clipe inteiro (0)" data-es-title="Con zoom: volver al clip entero (0)" data-ru-title="Вернуться к виду всего клипа (0)">SHOW ALL</button>
         <span class="times-end">
           <span class="player-volume">
-            <button id="mute" class="icon" type="button" aria-pressed="false" aria-label="Mute" data-pt-label="Silenciar" data-es-label="Silenciar" title="Mute (M)" data-pt-title="Silenciar (M)" data-es-title="Silenciar (M)">
+            <button id="mute" class="icon" type="button" aria-pressed="false" aria-label="Mute" data-pt-label="Silenciar" data-es-label="Silenciar" data-ru-label="Выключить звук" title="Mute (M)" data-pt-title="Silenciar (M)" data-es-title="Silenciar (M)" data-ru-title="Выключить звук (M)">
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="waves" d="M16 9a4 4 0 0 1 0 6"/><path class="cross" d="M16 9l5 6M21 9l-5 6"/></svg>
             </button>
-            <input id="volume" type="range" min="0" max="100" step="5" value="100" aria-label="Volume" data-pt-label="Volume" data-es-label="Volumen">
+            <input id="volume" type="range" min="0" max="100" step="5" value="100" aria-label="Volume" data-pt-label="Volume" data-es-label="Volumen" data-ru-label="Громкость">
           </span>
-          <button id="full" class="icon" type="button" aria-label="Full screen" data-pt-label="Tela cheia" data-es-label="Pantalla completa" title="Full screen (F)" data-pt-title="Tela cheia (F)" data-es-title="Pantalla completa (F)">
+          <button id="full" class="icon" type="button" aria-label="Full screen" data-pt-label="Tela cheia" data-es-label="Pantalla completa" data-ru-label="На весь экран" title="Full screen (F)" data-pt-title="Tela cheia (F)" data-es-title="Pantalla completa (F)" data-ru-title="На весь экран (F)">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
           </button>
-          <button id="speed" class="act" type="button" aria-label="Playback speed" data-pt-label="Velocidade de reprodução" data-es-label="Velocidad de reproducción" title="Playback speed. The keys &lt; and &gt; change it too. The file stays as it is." data-pt-title="Velocidade de reprodução. As teclas &lt; e &gt; também mudam. O arquivo fica igual." data-es-title="Velocidad de reproducción. Las teclas &lt; y &gt; también la cambian. El archivo no cambia.">1x</button>
+          <button id="speed" class="act" type="button" aria-label="Playback speed" data-pt-label="Velocidade de reprodução" data-es-label="Velocidad de reproducción" data-ru-label="Скорость воспроизведения" title="Playback speed. The keys &lt; and &gt; change it too. The file stays as it is." data-pt-title="Velocidade de reprodução. As teclas &lt; e &gt; também mudam. O arquivo fica igual." data-es-title="Velocidad de reproducción. Las teclas &lt; y &gt; también la cambian. El archivo no cambia." data-ru-title="Скорость можно менять клавишами &lt; и &gt;. Файл не изменится.">1x</button>
           <span id="t-end"></span>
         </span>
       </div>
       <div id="tracks-row" class="tracks" hidden>
-        <span class="mono muted" data-pt="FAIXAS" data-es="PISTAS">TRACKS</span>
+        <span class="mono muted" data-pt="FAIXAS" data-es="PISTAS" data-ru="ДОРОЖКИ">TRACKS</span>
         <span id="track-list"></span>
-        <span class="muted hint" data-pt="No player e nas cópias para o Discord, vertical, câmera lenta, acelerada e de áudio. O que ficar ligado é misturado numa faixa." data-es="En el reproductor y en las copias para Discord, vertical, cámara lenta, acelerada y de audio. Lo que quede activado se mezcla en una pista.">In the player, and in the Discord, vertical, slow, sped-up and audio copies. What stays on is mixed into one track.</span>
+        <span class="muted hint" data-pt="No player e nas cópias para o Discord, vertical, câmera lenta, acelerada e de áudio. O que ficar ligado é misturado numa faixa." data-es="En el reproductor y en las copias para Discord, vertical, cámara lenta, acelerada y de audio. Lo que quede activado se mezcla en una pista." data-ru="Для плеера, копий для Discord, вертикальных, замедленных и ускоренных копий и экспорта звука. В копиях включённые дорожки объединяются в одну.">In the player, and in the Discord, vertical, slow, sped-up and audio copies. What stays on is mixed into one track.</span>
       </div>
       <div class="tags-row">
-        <input id="tags" class="field" type="text" spellcheck="false" autocomplete="off" maxlength="400" aria-label="Tags, separated by commas" data-pt-label="Etiquetas, separadas por vírgulas" data-es-label="Etiquetas, separadas por comas" placeholder="Tags, separated by commas. The search finds them." data-pt-placeholder="Etiquetas, separadas por vírgulas. A busca encontra." data-es-placeholder="Etiquetas, separadas por comas. La búsqueda las encuentra.">
+        <input id="tags" class="field" type="text" spellcheck="false" autocomplete="off" maxlength="400" aria-label="Tags, separated by commas" data-pt-label="Etiquetas, separadas por vírgulas" data-es-label="Etiquetas, separadas por comas" data-ru-label="Метки через запятую" placeholder="Tags, separated by commas. The search finds them." data-pt-placeholder="Etiquetas, separadas por vírgulas. A busca encontra." data-es-placeholder="Etiquetas, separadas por comas. La búsqueda las encuentra." data-ru-placeholder="Введите метки через запятую. По ним можно искать клипы.">
       </div>
       <div class="actions">
         <button id="a-trim" class="act primary" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.6 20 18M8.6 15.4 20 6"/></svg><span data-pt="Salvar corte" data-es="Guardar recorte">Save trim</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="7" r="3"/><circle cx="6" cy="17" r="3"/><path d="M8.6 8.6 20 18M8.6 15.4 20 6"/></svg><span data-pt="Salvar corte" data-es="Guardar recorte" data-ru="Сохранить обрезку">Save trim</span>
         </button>
-        <button id="a-cut" class="act" type="button" title="Saves a copy without the marked part, joining what comes before and after it. No re-encoding: what comes after starts at a keyframe at or before the end mark, up to 2 s before it in a Ghostclip recording." data-pt-title="Salva uma cópia sem o trecho marcado, juntando o que vem antes e depois dele. Sem recodificar: o que vem depois começa num keyframe no fim da marcação ou antes, até 2 s antes numa gravação do Ghostclip." data-es-title="Guarda una copia sin el tramo marcado, uniendo lo que viene antes y después. Sin recodificar: lo que viene después empieza en un fotograma clave en el final de la marca o antes, hasta 2 s antes en una grabación de Ghostclip.">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4M17 12h4M3 7v10M21 7v10M10 9l4 6M14 9l-4 6"/></svg><span data-pt="Tirar trecho" data-es="Quitar tramo">Cut out</span>
+        <button id="a-cut" class="act" type="button" title="Saves a copy without the marked part, joining what comes before and after it. No re-encoding: what comes after starts at a keyframe at or before the end mark, up to 2 s before it in a Ghostclip recording." data-pt-title="Salva uma cópia sem o trecho marcado, juntando o que vem antes e depois dele. Sem recodificar: o que vem depois começa num keyframe no fim da marcação ou antes, até 2 s antes numa gravação do Ghostclip." data-es-title="Guarda una copia sin el tramo marcado, uniendo lo que viene antes y después. Sin recodificar: lo que viene después empieza en un fotograma clave en el final de la marca o antes, hasta 2 s antes en una grabación de Ghostclip." data-ru-title="Сохранить копию без выделенного фрагмента. Оставшиеся части соединятся без перекодирования. Вторая часть начнётся с ближайшего ключевого кадра на границе выделения или до неё. В записях Ghostclip это может быть на 2 с раньше.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4M17 12h4M3 7v10M21 7v10M10 9l4 6M14 9l-4 6"/></svg><span data-pt="Tirar trecho" data-es="Quitar tramo" data-ru="Вырезать">Cut out</span>
         </button>
         <div class="menu-wrap">
           <button id="a-export" class="act" type="button" aria-haspopup="menu" aria-expanded="false">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg><span data-pt="Exportar" data-es="Exportar">Export</span><span id="export-flags" class="mono" hidden></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M5 14v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5"/></svg><span data-pt="Exportar" data-es="Exportar" data-ru="Экспорт">Export</span><span id="export-flags" class="mono" hidden></span>
           </button>
           <div id="export-menu" class="menu" role="menu" hidden>
-        <button id="a-discord" class="act" type="button" title="A copy of the trim marks that fits Discord's size limit, made on the GPU" data-pt-title="Uma cópia do trecho marcado que cabe no limite de tamanho do Discord, feita na GPU" data-es-title="Una copia del tramo marcado que cabe en el límite de tamaño de Discord, hecha en la GPU">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg><span data-pt="Tamanho p/ Discord" data-es="Tamaño p/ Discord">Discord size</span>
+        <button id="a-discord" class="act" type="button" title="A copy of the trim marks that fits Discord's size limit, made on the GPU" data-pt-title="Uma cópia do trecho marcado que cabe no limite de tamanho do Discord, feita na GPU" data-es-title="Una copia del tramo marcado que cabe en el límite de tamaño de Discord, hecha en la GPU" data-ru-title="Сжать выделенный фрагмент на видеокарте до лимита Discord">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></svg><span data-pt="Tamanho p/ Discord" data-es="Tamaño p/ Discord" data-ru="Сжать для Discord">Discord size</span>
         </button>
-        <button id="a-vertical" class="act" type="button" title="A 9:16 copy of the trim marks, of the part of the picture you choose, for Shorts, TikTok and Reels" data-pt-title="Uma cópia 9:16 do trecho marcado, da parte da imagem que você escolher, para Shorts, TikTok e Reels" data-es-title="Una copia 9:16 del tramo marcado, de la parte de la imagen que elijas, para Shorts, TikTok y Reels">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/></svg><span>Vertical</span>
+        <button id="a-vertical" class="act" type="button" title="A 9:16 copy of the trim marks, of the part of the picture you choose, for Shorts, TikTok and Reels" data-pt-title="Uma cópia 9:16 do trecho marcado, da parte da imagem que você escolher, para Shorts, TikTok e Reels" data-es-title="Una copia 9:16 del tramo marcado, de la parte de la imagen que elijas, para Shorts, TikTok y Reels" data-ru-title="Сохранить выбранную область выделенного фрагмента в формате 9:16 для Shorts, TikTok и Reels">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="3" width="10" height="18" rx="2"/></svg><span data-pt="Vertical" data-es="Vertical" data-ru="Вертикально">Vertical</span>
         </button>
-        <button id="a-gif" class="act" type="button" title="A short GIF of the trim marks: their last 15 seconds at most" data-pt-title="Um GIF curto do trecho marcado: no máximo os últimos 15 segundos" data-es-title="Un GIF corto del tramo marcado: como máximo los últimos 15 segundos">
+        <button id="a-gif" class="act" type="button" title="A short GIF of the trim marks: their last 15 seconds at most" data-pt-title="Um GIF curto do trecho marcado: no máximo os últimos 15 segundos" data-es-title="Un GIF corto del tramo marcado: como máximo los últimos 15 segundos" data-ru-title="Создать GIF из выделенного фрагмента. Не более 15 последних секунд">
           <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg><span>GIF</span>
         </button>
-        <button id="a-slow" class="act" type="button" title="A slowed-down copy of the trim marks, their last 20 seconds at most: at the player's speed when it's slowed down, at half speed otherwise" data-pt-title="Uma cópia mais lenta do trecho marcado, no máximo os últimos 20 segundos: na velocidade do player quando ela está reduzida, e na metade senão" data-es-title="Una copia más lenta del tramo marcado, como máximo los últimos 20 segundos: a la velocidad del reproductor cuando está reducida, y a la mitad si no">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-pt="Câmera lenta" data-es="Cámara lenta">Slow motion</span> <span id="slow-speed" class="mono muted">0.5x</span>
+        <button id="a-slow" class="act" type="button" title="A slowed-down copy of the trim marks, their last 20 seconds at most: at the player's speed when it's slowed down, at half speed otherwise" data-pt-title="Uma cópia mais lenta do trecho marcado, no máximo os últimos 20 segundos: na velocidade do player quando ela está reduzida, e na metade senão" data-es-title="Una copia más lenta del tramo marcado, como máximo los últimos 20 segundos: a la velocidad del reproductor cuando está reducida, y a la mitad si no" data-ru-title="Замедлить последние 20 секунд выделенного фрагмента или весь фрагмент, если он короче. Используется пониженная скорость плеера, иначе скорость снижается вдвое.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span data-pt="Câmera lenta" data-es="Cámara lenta" data-ru="Замедлить">Slow motion</span> <span id="slow-speed" class="mono muted">0.5x</span>
         </button>
-        <button id="a-fast" class="act" type="button" title="A sped-up copy of the trim marks, their first 30 minutes at most, to get through a long stretch: at the player's speed when it's sped up, twice as fast otherwise" data-pt-title="Uma cópia acelerada do trecho marcado, no máximo os primeiros 30 minutos, para passar por um trecho longo: na velocidade do player quando ela está aumentada, e no dobro senão" data-es-title="Una copia acelerada del tramo marcado, como máximo los primeros 30 minutos, para pasar por un tramo largo: a la velocidad del reproductor cuando está aumentada, y al doble si no">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l8 6-8 6zM12 6l8 6-8 6z"/></svg><span data-pt="Acelerar" data-es="Acelerar">Speed up</span> <span id="fast-speed" class="mono muted">2x</span>
+        <button id="a-fast" class="act" type="button" title="A sped-up copy of the trim marks, their first 30 minutes at most, to get through a long stretch: at the player's speed when it's sped up, twice as fast otherwise" data-pt-title="Uma cópia acelerada do trecho marcado, no máximo os primeiros 30 minutos, para passar por um trecho longo: na velocidade do player quando ela está aumentada, e no dobro senão" data-es-title="Una copia acelerada del tramo marcado, como máximo los primeros 30 minutos, para pasar por un tramo largo: a la velocidad del reproductor cuando está aumentada, y al doble si no" data-ru-title="Ускорить первые 30 минут выделенного фрагмента или весь фрагмент, если он короче. Используется повышенная скорость плеера, иначе скорость удваивается.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l8 6-8 6zM12 6l8 6-8 6z"/></svg><span data-pt="Acelerar" data-es="Acelerar" data-ru="Ускорить">Speed up</span> <span id="fast-speed" class="mono muted">2x</span>
         </button>
-        <button id="a-mute" class="act" type="button" title="A copy with no sound in the trim marks, on every track, to keep something said there from being shared: from where you put the start, even between keyframes. The picture stays as it is." data-pt-title="Uma cópia sem som no trecho marcado, em todas as faixas, para não compartilhar algo dito ali: a partir de onde você pôs o início, mesmo entre keyframes. A imagem fica igual." data-es-title="Una copia sin sonido en el tramo marcado, en todas las pistas, para no compartir algo dicho ahí: desde donde pusiste el inicio, aunque sea entre fotogramas clave. La imagen queda igual.">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9l5 6M21 9l-5 6"/></svg><span data-pt="Silenciar trecho" data-es="Silenciar tramo">Mute part</span>
+        <button id="a-mute" class="act" type="button" title="A copy with no sound in the trim marks, on every track, to keep something said there from being shared: from where you put the start, even between keyframes. The picture stays as it is." data-pt-title="Uma cópia sem som no trecho marcado, em todas as faixas, para não compartilhar algo dito ali: a partir de onde você pôs o início, mesmo entre keyframes. A imagem fica igual." data-es-title="Una copia sin sonido en el tramo marcado, en todas las pistas, para no compartir algo dicho ahí: desde donde pusiste el inicio, aunque sea entre fotogramas clave. La imagen queda igual." data-ru-title="Сохранить копию без звука на всех дорожках в выделенном фрагменте. Звук отключится точно с начала выделения, даже между ключевыми кадрами. Изображение не изменится.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9l5 6M21 9l-5 6"/></svg><span data-pt="Silenciar trecho" data-es="Silenciar tramo" data-ru="Убрать звук">Mute part</span>
         </button>
-        <button id="a-audio" class="act" type="button" title="Saves the sound of the trim marks as an audio file, next to the clip" data-pt-title="Salva o som do trecho marcado como arquivo de áudio, ao lado do clipe" data-es-title="Guarda el sonido del tramo marcado como archivo de audio, junto al clip">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span data-pt="Só o áudio" data-es="Solo el audio">Audio only</span>
+        <button id="a-audio" class="act" type="button" title="Saves the sound of the trim marks as an audio file, next to the clip" data-pt-title="Salva o som do trecho marcado como arquivo de áudio, ao lado do clipe" data-es-title="Guarda el sonido del tramo marcado como archivo de audio, junto al clip" data-ru-title="Сохранить звук выделенного фрагмента в отдельный файл рядом с клипом">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span data-pt="Só o áudio" data-es="Solo el audio" data-ru="Только звук">Audio only</span>
         </button>
-        <button id="a-frame" class="act" type="button" title="Saves the frame on screen as a picture, next to the clip" data-pt-title="Salva o quadro que está na tela como imagem, ao lado do clipe" data-es-title="Guarda el fotograma en pantalla como imagen, junto al clip">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg><span data-pt="Salvar quadro" data-es="Guardar fotograma">Save frame</span>
+        <button id="a-frame" class="act" type="button" title="Saves the frame on screen as a picture, next to the clip" data-pt-title="Salva o quadro que está na tela como imagem, ao lado do clipe" data-es-title="Guarda el fotograma en pantalla como imagen, junto al clip" data-ru-title="Сохранить текущий кадр как изображение рядом с клипом">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="M21 16l-5-5-8 8"/></svg><span data-pt="Salvar quadro" data-es="Guardar fotograma" data-ru="Сохранить кадр">Save frame</span>
         </button>
-        <button id="a-marks" class="act" type="button" hidden title="A clip around each bookmark, going on 15 seconds past it, which the clip the key saved doesn't" data-pt-title="Um clipe em volta de cada marcador, indo até 15 segundos depois dele, o que o clipe salvo pela tecla não tem" data-es-title="Un clip alrededor de cada marcador, hasta 15 segundos después, lo que el clip guardado con la tecla no tiene">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4-4 4-4-4zM5 21v-5h14v5"/></svg><span data-pt="Clipes dos marcadores" data-es="Clips de los marcadores">Clips from bookmarks</span>
+        <button id="a-marks" class="act" type="button" hidden title="A clip around each bookmark, going on 15 seconds past it, which the clip the key saved doesn't" data-pt-title="Um clipe em volta de cada marcador, indo até 15 segundos depois dele, o que o clipe salvo pela tecla não tem" data-es-title="Un clip alrededor de cada marcador, hasta 15 segundos después, lo que el clip guardado con la tecla no tiene" data-ru-title="Создать клип для каждой закладки. В него попадёт и то, что произошло после неё (до 15 с). В клипе по горячей клавише этого нет.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l4 4-4 4-4-4zM5 21v-5h14v5"/></svg><span data-pt="Clipes dos marcadores" data-es="Clips de los marcadores" data-ru="Клипы по закладкам">Clips from bookmarks</span>
         </button>
-        <button id="a-cover" class="act" type="button" title="Shows the frame on screen on this clip's card in the library. The file stays as it is." data-pt-title="Mostra o quadro da tela no cartão deste clipe na biblioteca. O arquivo fica igual." data-es-title="Muestra el fotograma en pantalla en la tarjeta de este clip en la biblioteca. El archivo no cambia.">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg><span data-pt="Usar como capa" data-es="Usar como portada">Use as cover</span>
+        <button id="a-cover" class="act" type="button" title="Shows the frame on screen on this clip's card in the library. The file stays as it is." data-pt-title="Mostra o quadro da tela no cartão deste clipe na biblioteca. O arquivo fica igual." data-es-title="Muestra el fotograma en pantalla en la tarjeta de este clip en la biblioteca. El archivo no cambia." data-ru-title="Показывать текущий кадр на карточке клипа в галерее. Файл не изменится.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg><span data-pt="Usar como capa" data-es="Usar como portada" data-ru="На обложку">Use as cover</span>
         </button>
-        <button id="a-fade" class="act" type="button" aria-pressed="false" title="The Discord size and vertical copies fade in and out, picture and sound. The clip stays as it is." data-pt-title="As cópias para o Discord e vertical entram e saem em fade, imagem e som. O clipe fica como está." data-es-title="Las copias para Discord y vertical entran y salen con un fundido, imagen y sonido. El clip no cambia.">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18L14 6z"/></svg><span>Fade</span>
+        <button id="a-fade" class="act" type="button" aria-pressed="false" title="The Discord size and vertical copies fade in and out, picture and sound. The clip stays as it is." data-pt-title="As cópias para o Discord e vertical entram e saem em fade, imagem e som. O clipe fica como está." data-es-title="Las copias para Discord y vertical entran y salen con un fundido, imagen y sonido. El clip no cambia." data-ru-title="Плавное появление и затухание изображения и звука в копиях для Discord и вертикальных копиях. Исходный клип не изменится.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18L14 6z"/></svg><span data-pt="Fade" data-es="Fade" data-ru="Плавный переход">Fade</span>
         </button>
-        <button id="a-level" class="act" type="button" aria-pressed="false" title="The copies' sound comes out at one steady loudness: a quiet game comes up, a loud microphone comes down. The clip stays as it is." data-pt-title="O som das cópias sai num volume só: o jogo baixo sobe, o microfone alto desce. O clipe fica como está." data-es-title="El sonido de las copias sale a un solo volumen: el juego bajo sube, el micrófono alto baja. El clip no cambia.">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-4M8 17V7M12 15V9M16 17V7M20 14v-4"/></svg><span data-pt="Igualar volume" data-es="Igualar volumen">Even volume</span>
+        <button id="a-level" class="act" type="button" aria-pressed="false" title="The copies' sound comes out at one steady loudness: a quiet game comes up, a loud microphone comes down. The clip stays as it is." data-pt-title="O som das cópias sai num volume só: o jogo baixo sobe, o microfone alto desce. O clipe fica como está." data-es-title="El sonido de las copias sale a un solo volumen: el juego bajo sube, el micrófono alto baja. El clip no cambia." data-ru-title="Выровнять громкость в копиях. Тихая игра станет громче, громкий микрофон тише. Исходный клип не изменится.">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-4M8 17V7M12 15V9M16 17V7M20 14v-4"/></svg><span data-pt="Igualar volume" data-es="Igualar volumen" data-ru="Выровнять громкость">Even volume</span>
         </button>
           </div>
         </div>
-        <button id="a-send" class="act" type="button" hidden title="Posts this to the channel of your Discord webhook" data-pt-title="Publica isto no canal do seu webhook do Discord" data-es-title="Publica esto en el canal de tu webhook de Discord">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg><span data-pt="Enviar ao Discord" data-es="Enviar a Discord">Send to Discord</span>
+        <button id="a-send" class="act" type="button" hidden title="Posts this to the channel of your Discord webhook" data-pt-title="Publica isto no canal do seu webhook do Discord" data-es-title="Publica esto en el canal de tu webhook de Discord" data-ru-title="Отправить в канал Discord по адресу вебхука">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 3L10 14M21 3l-7 18-4-7-7-4z"/></svg><span data-pt="Enviar ao Discord" data-es="Enviar a Discord" data-ru="Отправить в Discord">Send to Discord</span>
         </button>
-        <button id="a-copy-trim" class="act" type="button" title="Saves the trim marks as a trim and puts it on the clipboard, to paste in Discord" data-pt-title="Salva o trecho marcado como um corte e o põe na área de transferência, para colar no Discord" data-es-title="Guarda el tramo marcado como un recorte y lo pone en el portapapeles, para pegarlo en Discord">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 8l12 10M8 16L20 6"/></svg><span data-pt="Copiar corte" data-es="Copiar recorte">Copy trim</span>
+        <button id="a-copy-trim" class="act" type="button" title="Saves the trim marks as a trim and puts it on the clipboard, to paste in Discord" data-pt-title="Salva o trecho marcado como um corte e o põe na área de transferência, para colar no Discord" data-es-title="Guarda el tramo marcado como un recorte y lo pone en el portapapeles, para pegarlo en Discord" data-ru-title="Сохранить выделенный фрагмент как обрезку и скопировать для вставки в Discord">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="M8 8l12 10M8 16L20 6"/></svg><span data-pt="Copiar corte" data-es="Copiar recorte" data-ru="Копировать обрезку">Copy trim</span>
         </button>
         <button id="a-copy" class="act" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-pt="Copiar" data-es="Copiar">Copy</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg><span data-pt="Copiar" data-es="Copiar" data-ru="Копировать">Copy</span>
         </button>
         <button id="a-favorite" class="act" type="button" aria-pressed="false">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span data-pt="Favorito" data-es="Favorito">Favorite</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg><span data-pt="Favorito" data-es="Favorito" data-ru="В избранное">Favorite</span>
         </button>
         <button id="a-rename" class="act" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg><span data-pt="Renomear" data-es="Renombrar">Rename</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM14 6l4 4"/></svg><span data-pt="Renomear" data-es="Renombrar" data-ru="Переименовать">Rename</span>
         </button>
         <button id="a-folder" class="act" type="button">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span data-pt="Pasta" data-es="Carpeta">Folder</span>
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/></svg><span data-pt="Pasta" data-es="Carpeta" data-ru="Папка">Folder</span>
         </button>
         <span class="spacer"></span>
-        <button id="a-delete" class="act danger" type="button" aria-label="Delete clip" data-pt-label="Apagar clipe" data-es-label="Eliminar clip">
+        <button id="a-delete" class="act danger" type="button" aria-label="Delete clip" data-pt-label="Apagar clipe" data-es-label="Eliminar clip" data-ru-label="Удалить клип">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12M9 7V4h6v3"/></svg>
         </button>
       </div>
       <div id="send-row" class="confirm" hidden>
-        <span data-pt="Publicar no canal do Discord? Todos nesse canal vão poder ver." data-es="¿Publicar en el canal de Discord? Todos en ese canal podrán verlo.">Post it to the Discord channel? Everyone in that channel can see it.</span>
-        <button id="s-yes" class="act primary" type="button" data-pt="Enviar" data-es="Enviar">Send</button>
-        <button id="s-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar">Cancel</button>
+        <span data-pt="Publicar no canal do Discord? Todos nesse canal vão poder ver." data-es="¿Publicar en el canal de Discord? Todos en ese canal podrán verlo." data-ru="Отправить в канал Discord? Клип увидят все участники канала.">Post it to the Discord channel? Everyone in that channel can see it.</span>
+        <button id="s-yes" class="act primary" type="button" data-pt="Enviar" data-es="Enviar" data-ru="Отправить">Send</button>
+        <button id="s-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar" data-ru="Отмена">Cancel</button>
       </div>
       <div id="vertical-row" class="confirm" hidden>
-        <span data-pt="Arraste o quadro até a parte da imagem que você quer." data-es="Arrastra el marco hasta la parte de la imagen que quieras.">Drag the frame to the part of the picture you want.</span>
-        <button id="v-yes" class="act primary" type="button" data-pt="Fazer a cópia" data-es="Hacer la copia">Make the copy</button>
-        <button id="v-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar">Cancel</button>
+        <span data-pt="Arraste o quadro até a parte da imagem que você quer." data-es="Arrastra el marco hasta la parte de la imagen que quieras." data-ru="Перетащите рамку на нужную область кадра.">Drag the frame to the part of the picture you want.</span>
+        <button id="v-yes" class="act primary" type="button" data-pt="Fazer a cópia" data-es="Hacer la copia" data-ru="Создать копию">Make the copy</button>
+        <button id="v-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar" data-ru="Отмена">Cancel</button>
       </div>
       <form id="rename" class="confirm rename" hidden>
-        <input id="rename-name" class="field" type="text" spellcheck="false" autocomplete="off" aria-label="New name" data-pt-label="Novo nome" data-es-label="Nuevo nombre">
+        <input id="rename-name" class="field" type="text" spellcheck="false" autocomplete="off" aria-label="New name" data-pt-label="Novo nome" data-es-label="Nuevo nombre" data-ru-label="Новое имя">
         <span id="rename-ext" class="mono muted"></span>
-        <button id="r-yes" class="act primary" type="submit" data-pt="Renomear" data-es="Renombrar">Rename</button>
-        <button id="r-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar">Cancel</button>
+        <button id="r-yes" class="act primary" type="submit" data-pt="Renomear" data-es="Renombrar" data-ru="Переименовать">Rename</button>
+        <button id="r-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar" data-ru="Отмена">Cancel</button>
       </form>
     </section>
   </main>
@@ -257,7 +257,7 @@
 
 <div id="toast" class="toast" hidden>
   <span id="toast-text"></span>
-  <button id="toast-show" class="link" type="button" hidden data-pt="Mostrar" data-es="Mostrar">Show</button>
+  <button id="toast-show" class="link" type="button" hidden data-pt="Mostrar" data-es="Mostrar" data-ru="Показать">Show</button>
 </div>
 
 <div id="card-menu" class="menu" role="menu" hidden></div>
@@ -276,19 +276,19 @@
     <div class="keys-box" role="dialog" aria-modal="true" aria-labelledby="test-title">
       <header>
         <h2 id="test-title"></h2>
-        <button id="test-close" class="icon" type="button" aria-label="Close" data-pt-label="Fechar" data-es-label="Cerrar">
+        <button id="test-close" class="icon" type="button" aria-label="Close" data-pt-label="Fechar" data-es-label="Cerrar" data-ru-label="Закрыть">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </header>
       <div id="test-list"></div>
-      <button id="test-copy" class="act" type="button" hidden data-pt="Copiar o resultado" data-es="Copiar el resultado">Copy the result</button>
+      <button id="test-copy" class="act" type="button" hidden data-pt="Copiar o resultado" data-es="Copiar el resultado" data-ru="Копировать результат">Copy the result</button>
     </div>
   </div>
   <div id="keys-panel" hidden>
     <div class="keys-box" role="dialog" aria-modal="true" aria-labelledby="keys-title">
       <header>
         <h2 id="keys-title"></h2>
-        <button id="keys-close" class="icon" type="button" aria-label="Close" data-pt-label="Fechar" data-es-label="Cerrar">
+        <button id="keys-close" class="icon" type="button" aria-label="Close" data-pt-label="Fechar" data-es-label="Cerrar" data-ru-label="Закрыть">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
         </button>
       </header>

@@ -7,6 +7,9 @@ public sealed record ProcessResult(int ExitCode, string StdOut, string StdErr, T
 {
     public bool Succeeded => ExitCode == 0 && !TimedOut;
 
+    // stderr is diagnostic output from an external tool. Keep it intact for logs.
+    public string RussianError => TimedOut ? "Время ожидания истекло." : $"Код завершения: {ExitCode}.";
+
     /// <summary>First non-empty stderr line: usually the one that explains a failure.</summary>
     public string FirstError =>
         StdErr.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0) ??
@@ -68,13 +71,13 @@ public static class ProcessRunner
         var name = Path.GetFileName(psi.FileName);
         try
         {
-            return Process.Start(psi) ?? throw new InvalidOperationException(UiText.L($"Could not start {name}.", $"Não foi possível iniciar {name}.", $"No se pudo iniciar {name}."));
+            return Process.Start(psi) ?? throw new InvalidOperationException(UiText.L($"Could not start {name}.", $"Não foi possível iniciar {name}.", $"No se pudo iniciar {name}.", $"Не удалось запустить {name}."));
         }
         catch (Win32Exception ex)
         {
             // Windows' own words for the code: the exception's message goes on about paths.
             var reason = new Win32Exception(ex.NativeErrorCode).Message;
-            throw new InvalidOperationException(UiText.L($"Could not start {name}: {reason}", $"Não foi possível iniciar {name}: {reason}", $"No se pudo iniciar {name}: {reason}"), ex);
+            throw new InvalidOperationException(UiText.L($"Could not start {name}: {reason}", $"Não foi possível iniciar {name}: {reason}", $"No se pudo iniciar {name}: {reason}", $"Не удалось запустить {name}: {reason}"), ex);
         }
     }
 }

@@ -241,7 +241,7 @@ internal sealed class LibraryBridge : IDisposable
             if (r.Path is not { } path || !RootAvailable || !ClipLibrary.IsInside(Root, path))
             {
                 _window.Post(new LibraryEvent("error", Op: r.Type, Path: r.Path,
-                    Message: L("That file isn't in your clips folder.", "Esse arquivo não está na sua pasta de clipes.", "Ese archivo no está en tu carpeta de clips.")));
+                    Message: L("That file isn't in your clips folder.", "Esse arquivo não está na sua pasta de clipes.", "Ese archivo no está en tu carpeta de clips.", "Этого файла нет в папке с клипами.")));
                 return;
             }
 
@@ -255,7 +255,7 @@ internal sealed class LibraryBridge : IDisposable
                     var (_, cover) = await Track(_meta.GetAsync(path, _closing.Token, r.Start)).ConfigureAwait(true);
                     if (cover is null)
                     {
-                        throw new InvalidOperationException(L("Couldn't make a picture from that moment.", "Não foi possível fazer uma imagem desse momento.", "No se pudo hacer una imagen de ese momento."));
+                        throw new InvalidOperationException(L("Couldn't make a picture from that moment.", "Não foi possível fazer uma imagem desse momento.", "No se pudo hacer una imagen de ese momento.", "Не удалось сохранить кадр в этот момент."));
                     }
                     LibraryStore.Update(_paths.LibraryFile, s => s.SetCover(path, r.Start));
                     _window.Post(new LibraryEvent("done", Op: r.Type, Path: path, Thumb: $"https://{LibraryWindow.CacheHost}/{Path.GetFileName(cover)}"));
@@ -285,7 +285,7 @@ internal sealed class LibraryBridge : IDisposable
                 case "compress":
                     var (compressed, bytes) = await Job(_tools.CompressAsync(path, r.Tracks, r.Volumes, r.Denoise, r.Fade, r.Level, r.Start, r.End, _closing.Token)).ConfigureAwait(true);
                     _window.Post(new LibraryEvent("done", Op: r.Type, Path: path, Output: compressed,
-                        Message: string.Create(CultureInfo.InvariantCulture, $"{bytes / 1024.0 / 1024:0.0} MB")));
+                        Message: string.Create(CultureInfo.InvariantCulture, $"{bytes / 1024.0 / 1024:0.0} {(UiText.Code == "ru" ? "МБ" : "MB")}")));
                     break;
                 case "vertical":
                     var vertical = await Job(_tools.VerticalAsync(path, r.Tracks, r.Volumes, r.CropAt, r.Denoise, r.Fade, r.Level, r.Start, r.End, _closing.Token)).ConfigureAwait(true);
@@ -298,7 +298,7 @@ internal sealed class LibraryBridge : IDisposable
                 case "bookmarkClips":
                     if (!LibraryStore.TryRead(_paths.LibraryFile, out var marked))
                     {
-                        throw new InvalidOperationException(L("The file that keeps the bookmarks can't be read.", "O arquivo dos marcadores não pode ser lido.", "No se puede leer el archivo de los marcadores."));
+                        throw new InvalidOperationException(L("The file that keeps the bookmarks can't be read.", "O arquivo dos marcadores não pode ser lido.", "No se puede leer el archivo de los marcadores.", "Не удалось прочитать файл закладок."));
                     }
                     var sessionMeta = await Track(_meta.OutlineAsync(path, _closing.Token)).ConfigureAwait(true);
                     var cuts = await Job(_tools.BookmarkClipsAsync(path, marked.BookmarksFor(path), sessionMeta, _closing.Token)).ConfigureAwait(true);
@@ -337,7 +337,7 @@ internal sealed class LibraryBridge : IDisposable
                 case "gif":
                     var (gif, gifBytes) = await Job(_tools.GifAsync(path, r.Start, r.End, _closing.Token)).ConfigureAwait(true);
                     _window.Post(new LibraryEvent("done", Op: r.Type, Path: path, Output: gif,
-                        Message: string.Create(CultureInfo.InvariantCulture, $"{gifBytes / 1024.0 / 1024:0.0} MB")));
+                        Message: string.Create(CultureInfo.InvariantCulture, $"{gifBytes / 1024.0 / 1024:0.0} {(UiText.Code == "ru" ? "МБ" : "MB")}")));
                     break;
                 case "copyTrim":
                     // The clipboard takes files, so the cut is saved like any trim. Back on this thread for the clipboard.
@@ -486,7 +486,7 @@ internal sealed class LibraryBridge : IDisposable
         {
             _window.Post(new LibraryEvent("clips", Clips: [], Root: Root, HotkeyLabels: SaveHotkeyLabel(), CanSendToDiscord: DiscordWebhook.IsValid(_config.DiscordWebhook)));
             _window.Post(new LibraryEvent("error", Op: "list",
-                Message: L($"Your clips folder isn't available: {_rootError}", $"Sua pasta de clipes não está disponível: {_rootError}", $"Tu carpeta de clips no está disponible: {_rootError}")));
+                Message: L($"Your clips folder isn't available: {_rootError}", $"Sua pasta de clipes não está disponível: {_rootError}", $"Tu carpeta de clips no está disponible: {_rootError}", "Папка с клипами недоступна. Проверьте путь и права доступа.")));
         }
         if (!_listed) _status.Push(always: true);
         _listed = true;
@@ -505,9 +505,9 @@ internal sealed class LibraryBridge : IDisposable
     {
         var root = config.ResolvedClipsFolder;
         _config = config;
-        var language = UiText.LibraryCode;
+        var language = UiText.Code;
         UiText.Use(config.Language);
-        if (UiText.LibraryCode != language) _window.Post(new LibraryEvent("language", Language: UiText.LibraryCode));
+        if (UiText.Code != language) _window.Post(new LibraryEvent("language", Language: UiText.Code));
         if (string.Equals(Path.GetFullPath(root), Path.GetFullPath(Root), StringComparison.OrdinalIgnoreCase)) return;
         Root = root;
         UseRoot();

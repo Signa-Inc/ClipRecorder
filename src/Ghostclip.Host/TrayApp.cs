@@ -218,7 +218,7 @@ internal sealed class TrayApp : ApplicationContext
         RememberBufferFolder();
         ClearOldBuffers();
         RegisterHotkeys();
-        if (configProblem is not null) Notify(L("Settings reset", "Configurações redefinidas", "Configuración restablecida"), configProblem, ToolTipIcon.Warning);
+        if (configProblem is not null) Notify(L("Settings reset", "Configurações redefinidas", "Configuración restablecida", "Настройки сброшены"), configProblem, ToolTipIcon.Warning);
         // A listed program already in front: the worker hears it before anything it could record.
         CheckPrivateAppNow();
         _worker.Start(_config);
@@ -267,9 +267,9 @@ internal sealed class TrayApp : ApplicationContext
             {
                 _configError = error;
                 _log.Warning("config.json can't be read; keeping the current settings: {Error}", error);
-                Notify(L("Settings not applied", "Configurações não aplicadas", "Configuración no aplicada"),
+                Notify(L("Settings not applied", "Configurações não aplicadas", "Configuración no aplicada", "Настройки не применены"),
                     L($"config.json can't be read ({error}). Ghostclip keeps the current settings.",
-                        $"Não foi possível ler o config.json ({error}). O Ghostclip mantém as configurações atuais.", $"No se puede leer config.json ({error}). Ghostclip mantiene la configuración actual."), ToolTipIcon.Warning);
+                        $"Não foi possível ler o config.json ({error}). O Ghostclip mantém as configurações atuais.", $"No se puede leer config.json ({error}). Ghostclip mantiene la configuración actual.", "Не удалось прочитать config.json. Ghostclip сохраняет текущие настройки."), ToolTipIcon.Warning);
             }
             return;
         }
@@ -404,14 +404,14 @@ internal sealed class TrayApp : ApplicationContext
         else if (old is not null && old != gesture && _hotkey.TryRegister(action, old, out _))
         {
             _hotkeyLabels[action] = KeyLabels.Describe(old);
-            Notify(L("Hotkey not changed", "Hotkey não alterada", "Tecla no cambiada"),
+            Notify(L("Hotkey not changed", "Hotkey não alterada", "Tecla no cambiada", "Горячая клавиша не изменена"),
                 L($"{error} Still using {_hotkeyLabels[action]}. Pick another one in Settings.",
-                    $"{error} Continua valendo {_hotkeyLabels[action]}. Escolha outra em Configurações.", $"{error} Sigue vigente {_hotkeyLabels[action]}. Elige otra en Configuración."), ToolTipIcon.Warning);
+                    $"{error} Continua valendo {_hotkeyLabels[action]}. Escolha outra em Configurações.", $"{error} Sigue vigente {_hotkeyLabels[action]}. Elige otra en Configuración.", $"{error} Пока действует {_hotkeyLabels[action]}. Выберите другую клавишу в настройках."), ToolTipIcon.Warning);
         }
         else
         {
             Notify(L("Hotkey not available", "Hotkey indisponível", "Tecla no disponible", "Клавиша занята"),
-                L($"{error} Pick another one in Settings.", $"{error} Escolha outra em Configurações.", $"{error} Elige otra en Configuración.", $"{error} Как только освободится, заберу сам. Или поменяй в настройках."), ToolTipIcon.Warning);
+                L($"{error} Pick another one in Settings.", $"{error} Escolha outra em Configurações.", $"{error} Elige otra en Configuración.", $"{error} Когда клавиша освободится, она заработает. Можно выбрать другую в настройках."), ToolTipIcon.Warning);
         }
     }
 
@@ -423,16 +423,16 @@ internal sealed class TrayApp : ApplicationContext
     private void ApplyTexts()
     {
         _saveItem.Text = WithHotkey(HotkeyAction.SaveClip, L("Save clip", "Salvar clipe", "Guardar clip", $"Сохранить последние {Length()}"));
-        _shortClipItem.Text = WithHotkey(HotkeyAction.ShortClip, L($"Save last {_config.ShortClipSeconds} s", $"Salvar últimos {_config.ShortClipSeconds} s", $"Guardar últimos {_config.ShortClipSeconds} s"));
+        _shortClipItem.Text = WithHotkey(HotkeyAction.ShortClip, L($"Save last {_config.ShortClipSeconds} s", $"Salvar últimos {_config.ShortClipSeconds} s", $"Guardar últimos {_config.ShortClipSeconds} s", $"Сохранить последние {_config.ShortClipSeconds} с"));
         _shortClipItem.Visible = _config.HasShortClipHotkey;
         _screenshotItem.Text = WithHotkey(HotkeyAction.Screenshot, L("Take screenshot", "Tirar print", "Hacer captura", "Скриншот всего экрана"));
         _regionItem.Text = WithHotkey(HotkeyAction.RegionScreenshot, L("Screenshot of a window or area", "Print de janela ou área", "Captura de ventana o zona", "Скриншот окна или области"));
         _sessionItem.Text = _session.Running
-            ? WithHotkey(HotkeyAction.Session, L($"Stop session recording · {Clock(_session.Elapsed)}", $"Parar gravação da sessão · {Clock(_session.Elapsed)}", $"Detener grabación de la sesión · {Clock(_session.Elapsed)}", $"Остановить запись · {Clock(_session.Elapsed)}"))
-            : WithHotkey(HotkeyAction.Session, L("Record session", "Gravar sessão", "Grabar sesión", "Начать запись"));
+            ? WithHotkey(HotkeyAction.Session, L($"Stop session recording · {Clock(_session.Elapsed)}", $"Parar gravação da sessão · {Clock(_session.Elapsed)}", $"Detener grabación de la sesión · {Clock(_session.Elapsed)}", $"Остановить запись сеанса · {Clock(_session.Elapsed)}"))
+            : WithHotkey(HotkeyAction.Session, L("Record session", "Gravar sessão", "Grabar sesión", "Начать запись сеанса"));
         _micItem.Text = _micMuted
-            ? WithHotkey(HotkeyAction.MicMute, L("Unmute microphone", "Desmutar microfone", "Activar micrófono"))
-            : WithHotkey(HotkeyAction.MicMute, L("Mute microphone", "Mutar microfone", "Silenciar micrófono"));
+            ? WithHotkey(HotkeyAction.MicMute, L("Unmute microphone", "Desmutar microfone", "Activar micrófono", "Включить микрофон"))
+            : WithHotkey(HotkeyAction.MicMute, L("Mute microphone", "Mutar microfone", "Silenciar micrófono", "Выключить микрофон"));
         _micItem.Enabled = _config.Microphone;
         _pauseItem.Text = _paused
             ? WithHotkey(HotkeyAction.Pause, L("Resume recording", "Retomar gravação", "Reanudar grabación", "Продолжить запись"))
@@ -442,7 +442,7 @@ internal sealed class TrayApp : ApplicationContext
             : L($"Update to {_update?.Version}", $"Atualizar para {_update?.Version}", $"Actualizar a {_update?.Version}", $"Обновить до {_update?.Version}");
         _copyLastItem.Text = L("Copy last clip", "Copiar último clipe", "Copiar último clip", "Скопировать последний клип");
         _libraryItem.Text = WithHotkey(HotkeyAction.Library, L("Open library", "Abrir biblioteca", "Abrir biblioteca", "Открыть галерею"));
-        _clipsFolderItem.Text = L("Open clips folder", "Abrir pasta de clipes", "Abrir carpeta de clips", "Открыть папку с записями");
+        _clipsFolderItem.Text = L("Open clips folder", "Abrir pasta de clipes", "Abrir carpeta de clips", "Открыть папку с клипами");
         _settingsItem.Text = L("Settings...", "Configurações...", "Configuración...", "Настройки...");
         _logsItem.Text = L("Open logs folder", "Abrir pasta de logs", "Abrir carpeta de registros", "Открыть папку логов");
         _exitItem.Text = L("Exit", "Sair", "Salir", "Выход");
@@ -713,18 +713,33 @@ internal sealed class TrayApp : ApplicationContext
             WorkerState.Paused => L("Paused", "Pausado", "Pausado", "Пауза"),
             _ => L("Starting", "Iniciando", "Iniciando", "Запускаюсь"),
         };
-        var audio = _status.AudioRoute is { } route ? L($" · audio: {route}", $" · áudio: {PortugueseRoute(route)}", $" · audio: {SpanishRoute(route)}") : "";
+        var audio = _status.AudioRoute is { } route ? L($" · audio: {route}", $" · áudio: {PortugueseRoute(route)}", $" · audio: {SpanishRoute(route)}", $" · звук: {RussianRoute(route)}") : "";
         // What the recorder does, not what the tray asked: a mute that didn't reach it shows as the live mic.
-        var mic = (_status.MicrophoneMuted ? L(" · mic muted", " · mic mudo", " · mic silenciado") : _status.Microphone ? " · mic" : "") + (_status.Discord ? " · discord" : "");
+        var mic = (_status.MicrophoneMuted ? L(" · mic muted", " · mic mudo", " · mic silenciado", " · микрофон выключен") : _status.Microphone ? L(" · mic", " · mic", " · mic", " · микрофон") : "") + (_status.Discord ? L(" · discord", " · discord", " · discord", " · Discord") : "");
         var game = _gamePid != 0 ? _game : _foreground;
-        var session = _session.Running ? L($"● Session {Clock(_session.Elapsed)} · ", $"● Sessão {Clock(_session.Elapsed)} · ", $"● Sesión {Clock(_session.Elapsed)} · ") : "";
-        _statusItem.Text = $"{session}{state} · {game}{audio}{mic}";
+        var session = _session.Running ? L($"● Session {Clock(_session.Elapsed)} · ", $"● Sessão {Clock(_session.Elapsed)} · ", $"● Sesión {Clock(_session.Elapsed)} · ", $"● Запись сеанса {Clock(_session.Elapsed)} · ") : "";
+        _statusItem.Text = $"{session}{state} · {DisplayGame(game)}{audio}{mic}";
     }
 
     private static string Clock(TimeSpan t) =>
         t.TotalHours >= 1 ? $"{(int)t.TotalHours}:{t.Minutes:00}:{t.Seconds:00}" : $"{t.Minutes:00}:{t.Seconds:00}";
 
     // The worker names the audio route in English, for its log as well.
+    private static string DisplayGame(string game) =>
+        UiText.Code == "ru" && game == ClipNaming.FallbackGame ? "Рабочий стол" : game;
+
+    private static string RussianRoute(string route) => route switch
+    {
+        "discord" => "Discord",
+        "system" => "система",
+        "microphone" => "микрофон",
+        "silence" => "без звука",
+        "system without discord" => "система без Discord",
+        "starting" => "запуск",
+        _ when route.StartsWith("game ", StringComparison.Ordinal) => "игра " + route["game ".Length..],
+        _ => route,
+    };
+
     private static string SpanishRoute(string route) => route switch
     {
         "microphone" => "micrófono",
@@ -777,7 +792,7 @@ internal sealed class TrayApp : ApplicationContext
         CheckPrivateAppNow();
         if (Paused)
         {
-            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Повтор не сохранён"), L("Recording is paused.", "A gravação está pausada.", "La grabación está en pausa.", "Запись на паузе."), ToolTipIcon.Warning);
+            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Клип не сохранён"), L("Recording is paused.", "A gravação está pausada.", "La grabación está en pausa.", "Запись на паузе."), ToolTipIcon.Warning);
             return;
         }
         var game = CurrentGame();
@@ -793,13 +808,13 @@ internal sealed class TrayApp : ApplicationContext
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _log.Warning("Save failed: {Error}", ex.Message);
-            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Повтор не сохранён"), ex.Message, ToolTipIcon.Warning);
+            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Клип не сохранён"), ex.Message, ToolTipIcon.Warning);
             return;
         }
         // The clip is safe from here on: confirm right away, the MP4 follows.
         if (_config.ConfirmationSound) _sound.Play();
         // Длинный повтор склеивается десятки секунд: сразу видно, что клавиша принята.
-        if (_config.ShowIndicator) _indicators.Notice(L("Saving the clip...", "Salvando o clipe...", "Guardando el clip...", "Сохраняю повтор…"));
+        if (_config.ShowIndicator) _indicators.Notice(L("Saving the clip...", "Salvando o clipe...", "Guardando el clip...", "Сохраняю клип…"));
         _finishing = Task.WhenAll(_finishing, FinishAsync(snapshot, copy: true));
     }
 
@@ -826,10 +841,10 @@ internal sealed class TrayApp : ApplicationContext
         {
             if (fromKey && _pausedFor is { } holding)
             {
-                Notify(_paused ? L("Recording stays paused", "A gravação continua pausada", "La grabación sigue en pausa") : L("Recording still paused", "Gravação continua pausada", "La grabación sigue en pausa"),
+                Notify(_paused ? L("Recording stays paused", "A gravação continua pausada", "La grabación sigue en pausa", "Запись остаётся на паузе") : L("Recording still paused", "Gravação continua pausada", "La grabación sigue en pausa", "Запись всё ещё на паузе"),
                     _paused
-                        ? L($"Also after {holding} leaves the front, until you press it again.", $"Também depois que {holding} sair da frente, até você apertar de novo.", $"También después de que {holding} deje el primer plano, hasta que la pulses de nuevo.")
-                        : L($"{holding} is in front.", $"{holding} está na frente.", $"{holding} está en primer plano."), ToolTipIcon.None);
+                        ? L($"Also after {holding} leaves the front, until you press it again.", $"Também depois que {holding} sair da frente, até você apertar de novo.", $"También después de que {holding} deje el primer plano, hasta que la pulses de nuevo.", $"Даже после переключения с {holding} запись возобновится только по повторному нажатию.")
+                        : L($"{holding} is in front.", $"{holding} está na frente.", $"{holding} está en primer plano.", $"Сейчас активно окно {holding}."), ToolTipIcon.None);
             }
             return;
         }
@@ -842,13 +857,13 @@ internal sealed class TrayApp : ApplicationContext
         (Paused ? _mutedSound : _unmutedSound).Play();
         if (Paused)
         {
-            Notify(L("Recording paused", "Gravação pausada", "Grabación en pausa"),
-                (_pausedFor is { } app ? L($"{app} is in front. ", $"{app} está na frente. ", $"{app} está en primer plano. ") : "") +
-                L("The replay buffer is deleted, and nothing is recorded until you resume.", "O buffer de replay é apagado, e nada é gravado até você retomar.", "El búfer de repetición se borra y no se graba nada hasta que reanudes."), ToolTipIcon.None);
+            Notify(L("Recording paused", "Gravação pausada", "Grabación en pausa", "Запись на паузе"),
+                (_pausedFor is { } app ? L($"{app} is in front. ", $"{app} está na frente. ", $"{app} está en primer plano. ", $"Сейчас активно окно {app}. ") : "") +
+                L("The replay buffer is deleted, and nothing is recorded until you resume.", "O buffer de replay é apagado, e nada é gravado até você retomar.", "El búfer de repetición se borra y no se graba nada hasta que reanudes.", "Буфер повтора очищен. Запись продолжится, когда вы снимете паузу."), ToolTipIcon.None);
         }
         else
         {
-            Notify(L("Recording resumed", "Gravação retomada", "Grabación reanudada"), L("Clips start from now.", "Os clipes começam a partir de agora.", "Los clips empiezan desde ahora."), ToolTipIcon.None);
+            Notify(L("Recording resumed", "Gravação retomada", "Grabación reanudada", "Запись возобновлена"), L("Clips start from now.", "Os clipes começam a partir de agora.", "Los clips empiezan desde ahora.", "В клипы попадёт только то, что произойдёт с этого момента."), ToolTipIcon.None);
         }
     }
 
@@ -864,21 +879,21 @@ internal sealed class TrayApp : ApplicationContext
         (_micMuted ? _mutedSound : _unmutedSound).Play();
         if (_micMuted)
         {
-            Notify(L("Microphone muted", "Microfone mudo", "Micrófono silenciado"),
-                L("Clips record silence on the microphone track until you press it again.", "Os clipes gravam silêncio na faixa do microfone até você apertar de novo.", "Los clips graban silencio en la pista del micrófono hasta que lo pulses de nuevo."), ToolTipIcon.None);
+            Notify(L("Microphone muted", "Microfone mudo", "Micrófono silenciado", "Микрофон выключен"),
+                L("Clips record silence on the microphone track until you press it again.", "Os clipes gravam silêncio na faixa do microfone até você apertar de novo.", "Los clips graban silencio en la pista del micrófono hasta que lo pulses de nuevo.", "До повторного нажатия на дорожке микрофона будет тишина."), ToolTipIcon.None);
         }
         else
         {
             var game = CurrentGame();
             if (_config.MicrophoneMutedFor(game, byHotkey: false))
             {
-                Notify(L("Microphone still muted", "Microfone continua mudo", "El micrófono sigue silenciado"),
-                    L($"{game}'s profile mutes it.", $"O perfil de {game} deixa o microfone mudo.", $"El perfil de {game} lo silencia."), ToolTipIcon.None);
+                Notify(L("Microphone still muted", "Microfone continua mudo", "El micrófono sigue silenciado", "Микрофон всё ещё выключен"),
+                    L($"{game}'s profile mutes it.", $"O perfil de {game} deixa o microfone mudo.", $"El perfil de {game} lo silencia.", $"Микрофон отключён в профиле игры {game}."), ToolTipIcon.None);
             }
             else
             {
-                Notify(L("Microphone unmuted", "Microfone desmutado", "Micrófono activado"),
-                    L("The microphone track records again.", "A faixa do microfone volta a gravar.", "La pista del micrófono vuelve a grabar."), ToolTipIcon.None);
+                Notify(L("Microphone unmuted", "Microfone desmutado", "Micrófono activado", "Микрофон включён"),
+                    L("The microphone track records again.", "A faixa do microfone volta a gravar.", "La pista del micrófono vuelve a grabar.", "Запись с микрофона возобновлена."), ToolTipIcon.None);
             }
         }
         ApplyTexts();
@@ -902,8 +917,8 @@ internal sealed class TrayApp : ApplicationContext
             _storage.Enforce();
             var copied = CopyIfAsked(path);
             Notify(L("Screenshot saved", "Print salvo", "Captura guardada", "Скриншот сохранён"), copied
-                ? L($"{game}. Copied: paste it in Discord.", $"{game}. Copiado: cole no Discord.", $"{game}. Copiada: pégala en Discord.")
-                : L($"{game}. Click to open it.", $"{game}. Clique para abrir.", $"{game}. Haz clic para abrirla."), ToolTipIcon.None);
+                ? L($"{game}. Copied: paste it in Discord.", $"{game}. Copiado: cole no Discord.", $"{game}. Copiada: pégala en Discord.", $"{DisplayGame(game)}. Скопировано. Можно вставить в Discord.")
+                : L($"{game}. Click to open it.", $"{game}. Clique para abrir.", $"{game}. Haz clic para abrirla.", $"{DisplayGame(game)}. Нажмите, чтобы открыть."), ToolTipIcon.None);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
@@ -918,8 +933,8 @@ internal sealed class TrayApp : ApplicationContext
         CheckPrivateAppNow();
         if (Paused || !_session.Running)
         {
-            Notify(L("Nothing marked", "Nada marcado", "Nada marcado"),
-                L("Bookmarks go in a session, and none is recording.", "Marcadores vão numa sessão, e nenhuma está gravando.", "Los marcadores van en una sesión, y no hay ninguna grabando."), ToolTipIcon.Warning);
+            Notify(L("Nothing marked", "Nada marcado", "Nada marcado", "Закладка не добавлена"),
+                L("Bookmarks go in a session, and none is recording.", "Marcadores vão numa sessão, e nenhuma está gravando.", "Los marcadores van en una sesión, y no hay ninguna grabando.", "Закладки можно ставить только во время записи сеанса."), ToolTipIcon.Warning);
             return;
         }
         _session.AddBookmark();
@@ -937,7 +952,7 @@ internal sealed class TrayApp : ApplicationContext
         if (Paused || _status.State != WorkerState.Recording)
         {
             Notify(L("Session not started", "Sessão não iniciada", "Sesión no iniciada", "Запись не началась"),
-                L("Ghostclip isn't recording right now.", "O Ghostclip não está gravando agora.", "Ghostclip no está grabando ahora.", "Сейчас экран не записывается, попробуй через несколько секунд."), ToolTipIcon.Warning);
+                L("Ghostclip isn't recording right now.", "O Ghostclip não está gravando agora.", "Ghostclip no está grabando ahora.", "Сейчас экран не записывается, попробуйте через несколько секунд."), ToolTipIcon.Warning);
             return;
         }
         StartSession(CurrentGame());
@@ -956,11 +971,11 @@ internal sealed class TrayApp : ApplicationContext
             return;
         }
         if (_config.ConfirmationSound) _sound.Play();
-        var stop = _hotkeyLabels.TryGetValue(HotkeyAction.Session, out var s) ? s : L("the tray menu", "o menu da bandeja", "el menú de la bandeja");
-        var mark = _hotkeyLabels.TryGetValue(HotkeyAction.SaveClip, out var c) ? c : L("the clip hotkey", "a hotkey de clipe", "la tecla de clip");
+        var stop = _hotkeyLabels.TryGetValue(HotkeyAction.Session, out var s) ? s : L("the tray menu", "o menu da bandeja", "el menú de la bandeja", "меню значка у часов");
+        var mark = _hotkeyLabels.TryGetValue(HotkeyAction.SaveClip, out var c) ? c : L("the clip hotkey", "a hotkey de clipe", "la tecla de clip", "горячая клавиша клипа");
         Notify(L("Recording the session", "Gravando a sessão", "Grabando la sesión", "Запись началась"),
             L($"{_session.Game}. {mark} saves a clip and adds a bookmark; {stop} stops.",
-                $"{_session.Game}. {mark} salva um clipe e marca o momento; {stop} para.", $"{_session.Game}. {mark} guarda un clip y añade un marcador; {stop} detiene."), ToolTipIcon.None);
+                $"{_session.Game}. {mark} salva um clipe e marca o momento; {stop} para.", $"{_session.Game}. {mark} guarda un clip y añade un marcador; {stop} detiene.", $"{DisplayGame(_session.Game)}. Сохранить клип и добавить закладку: {mark}. Остановить запись: {stop}."), ToolTipIcon.None);
         ApplyTexts();
     }
 
@@ -995,18 +1010,18 @@ internal sealed class TrayApp : ApplicationContext
             {
                 Notify(L("Session saved", "Sessão salva", "Sesión guardada", "Запись сохранена"),
                     L($"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} bookmarks. Click to open it.",
-                        $"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} marcadores. Clique para abrir.", $"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} marcadores. Haz clic para abrirla."), ToolTipIcon.None);
+                        $"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} marcadores. Clique para abrir.", $"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} marcadores. Haz clic para abrirla.", $"{DisplayGame(snapshot.Game)}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}. Закладок: {snapshot.Bookmarks?.Count ?? 0}. Нажмите, чтобы открыть."), ToolTipIcon.None);
                 return;
             }
             var copied = copy && CopyIfAsked(path);
-            Notify(L("Clip saved", "Clipe salvo", "Clip guardado", "Повтор сохранён"), copied
-                ? L($"{snapshot.Game}: {snapshot.Seconds:0} s. Copied: paste it in Discord.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Copiado: cole no Discord.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Copiado: pégalo en Discord.")
-                : L($"{snapshot.Game}: {snapshot.Seconds:0} s. Click to open it.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Clique para abrir.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Haz clic para abrirlo."), ToolTipIcon.None);
+            Notify(L("Clip saved", "Clipe salvo", "Clip guardado", "Клип сохранён"), copied
+                ? L($"{snapshot.Game}: {snapshot.Seconds:0} s. Copied: paste it in Discord.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Copiado: cole no Discord.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Copiado: pégalo en Discord.", $"{DisplayGame(snapshot.Game)}: {snapshot.Seconds:0} с. Скопировано. Можно вставить в Discord.")
+                : L($"{snapshot.Game}: {snapshot.Seconds:0} s. Click to open it.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Clique para abrir.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Haz clic para abrirlo.", $"{DisplayGame(snapshot.Game)}: {snapshot.Seconds:0} с. Нажмите, чтобы открыть."), ToolTipIcon.None);
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _log.Error("Remux failed: {Error}", ex.Message);
-            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Повтор не сохранён"), ex.Message, ToolTipIcon.Error);
+            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Клип не сохранён"), ex.Message, ToolTipIcon.Error);
         }
     }
 
@@ -1063,11 +1078,11 @@ internal sealed class TrayApp : ApplicationContext
     private void Welcome()
     {
         _welcomePending = false;
-        var key = _hotkeyLabels.TryGetValue(HotkeyAction.SaveClip, out var label) ? label : L("the tray menu", "o menu da bandeja", "el menú de la bandeja");
+        var key = _hotkeyLabels.TryGetValue(HotkeyAction.SaveClip, out var label) ? label : L("the tray menu", "o menu da bandeja", "el menú de la bandeja", "меню значка у часов");
         Notify(L("Ghostclip is recording", "O Ghostclip está gravando", "Ghostclip está grabando", "Повтор работает"),
             L($"Press {key} to save the last {_config.ClipSeconds} s. Double-click this icon for your clips and settings.",
                 $"Aperte {key} para salvar os últimos {_config.ClipSeconds} s. Dê dois cliques neste ícone para ver os clipes e as configurações.", $"Pulsa {key} para guardar los últimos {_config.ClipSeconds} s. Haz doble clic en este ícono para ver tus clips y la configuración.",
-                $"{key} сохранит последние {Length()}. Двойной щелчок по значку у часов - ролики и настройки."), ToolTipIcon.None);
+                $"{key} сохранит последние {Length()}. Дважды щёлкните по значку у часов, чтобы открыть галерею и настройки."), ToolTipIcon.None);
     }
 
     // Saving says so when a clip doesn't fit, but by then the moment has happened: this says it before.
@@ -1093,9 +1108,9 @@ internal sealed class TrayApp : ApplicationContext
                 _log.Warning("Drive {Drive} has {Gb:0.0} GB free", root, gb);
                 // Nobody asked for this session just now, and a game left open overnight shouldn't fill the drive.
                 if (_autoSession.Started && _session.Running) StopSession();
-                Notify(L($"Drive {root} is almost full", $"O disco {root} está quase cheio", $"El disco {root} está casi lleno"),
+                Notify(L($"Drive {root} is almost full", $"O disco {root} está quase cheio", $"El disco {root} está casi lleno", $"Диск {root} почти заполнен"),
                     L($"{gb:0.0} GB free. When it fills up, Ghostclip can't record or save clips. A space limit in Settings can make room by itself.",
-                        $"{gb:0.0} GB livres. Quando encher, o Ghostclip não consegue gravar nem salvar clipes. Um limite de espaço em Configurações pode abrir espaço sozinho.", $"{gb:0.0} GB libres. Cuando se llene, Ghostclip no podrá grabar ni guardar clips. Un límite de espacio en Configuración puede liberar espacio solo."), ToolTipIcon.Warning);
+                        $"{gb:0.0} GB livres. Quando encher, o Ghostclip não consegue gravar nem salvar clipes. Um limite de espaço em Configurações pode abrir espaço sozinho.", $"{gb:0.0} GB libres. Cuando se llene, Ghostclip no podrá grabar ni guardar clips. Un límite de espacio en Configuración puede liberar espacio solo.", $"Свободно {gb:0.0} ГБ. Когда место закончится, Ghostclip не сможет записывать и сохранять клипы. Задайте лимит в настройках для автоматической очистки."), ToolTipIcon.Warning);
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
             {
@@ -1105,16 +1120,16 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
-    // Воркер пишет по-английски (его сообщения идут и в журнал): частые переводим здесь.
+    // После смены языка ещё может прийти сообщение от старого процесса записи.
     private static string Explain(string message)
     {
         if (message.Contains("No hardware encoder", StringComparison.Ordinal))
         {
-            return L(message, message, message, "Видеокарта не отдаёт кодировщик. Пробую снова сам. Если не проходит - обнови драйвер видеокарты.");
+            return L(message, message, message, "Кодировщик видеокарты недоступен. Если повторные попытки не помогут, обновите драйвер видеокарты.");
         }
         if (message.Contains("FFmpeg was not found", StringComparison.Ordinal))
         {
-            return L(message, message, message, "Не найден FFmpeg (движок записи). Пробую снова. Запусти install.bat ещё раз.");
+            return L(message, message, message, "Не найден FFmpeg (движок записи). Пробую снова. Запустите install.bat ещё раз.");
         }
         return message;
     }
@@ -1243,8 +1258,8 @@ internal sealed class TrayApp : ApplicationContext
         if (_shuttingDown) return;
         if (last is null)
         {
-            Notify(L("No clip to copy", "Nenhum clipe para copiar", "Ningún clip para copiar"),
-                L("Save one first.", "Salve um primeiro.", "Guarda uno primero."), ToolTipIcon.Warning);
+            Notify(L("No clip to copy", "Nenhum clipe para copiar", "Ningún clip para copiar", "Нет клипа для копирования"),
+                L("Save one first.", "Salve um primeiro.", "Guarda uno primero.", "Сначала сохраните клип."), ToolTipIcon.Warning);
             return;
         }
         try
@@ -1255,12 +1270,12 @@ internal sealed class TrayApp : ApplicationContext
         {
             // Another program holding the clipboard.
             _log.Warning("Could not copy {Path}: {Error}", last.Path, ex.Message);
-            Notify(L("Clip not copied", "Clipe não copiado", "Clip no copiado"), ex.Message, ToolTipIcon.Warning);
+            Notify(L("Clip not copied", "Clipe não copiado", "Clip no copiado", "Клип не скопирован"), ex.Message, ToolTipIcon.Warning);
             return;
         }
         _lastClip = last.Path;
-        Notify(L("Clip copied", "Clipe copiado", "Clip copiado"),
-            L($"{last.Game}, {last.SavedLocal:HH:mm}. Paste it in Discord.", $"{last.Game}, {last.SavedLocal:HH:mm}. Cole no Discord.", $"{last.Game}, {last.SavedLocal:HH:mm}. Pégalo en Discord."), ToolTipIcon.None);
+        Notify(L("Clip copied", "Clipe copiado", "Clip copiado", "Клип скопирован"),
+            L($"{last.Game}, {last.SavedLocal:HH:mm}. Paste it in Discord.", $"{last.Game}, {last.SavedLocal:HH:mm}. Cole no Discord.", $"{last.Game}, {last.SavedLocal:HH:mm}. Pégalo en Discord.", $"{DisplayGame(last.Game)}, {last.SavedLocal:HH:mm}. Можно вставить в Discord."), ToolTipIcon.None);
     }
 
     private void Notify(string title, string text, ToolTipIcon icon)

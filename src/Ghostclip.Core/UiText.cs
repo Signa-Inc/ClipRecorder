@@ -2,43 +2,33 @@ using System.Globalization;
 
 namespace Ghostclip.Core;
 
-/// <summary>
-/// The language Ghostclip's texts show in. Each text carries both translations
-/// where it is used, <c>L("Save clip", "Salvar clipe", "Guardar clip")</c>, so a new
-/// text can't be added in one language only. Logs stay in English.
-/// </summary>
+/// <summary>Each user-facing message carries all four translations. Logs stay in English.</summary>
 public static class UiText
 {
     private static volatile string _code = Resolve(UiLanguage.Auto, CultureInfo.CurrentUICulture);
 
-    /// <summary>"en", "pt" or "es": what the library page is told to show.</summary>
     public static string Code => _code;
 
-    public static void Use(UiLanguage language)
-    {
-        _code = Resolve(language, CultureInfo.CurrentUICulture);
-        _russian = language == UiLanguage.Auto && IsRussianWindows();
-    }
+    public static void Use(UiLanguage language) => _code = Resolve(language, CultureInfo.CurrentUICulture);
 
-    // У текстов галереи без русского перевода остаётся английский вариант.
-    public static string LibraryCode => L("en", "pt", "es", "ru");
-    private static volatile bool _russian = IsRussianWindows();
-
-    private static bool IsRussianWindows() =>
-        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" || CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "ru";
-
-    public static string L(string en, string pt, string es, string ru) => _russian ? ru : L(en, pt, es);
-
-    public static string Resolve(UiLanguage language, CultureInfo windows) => language switch
+    public static string Resolve(UiLanguage language, CultureInfo windows, CultureInfo? region = null) => language switch
     {
         UiLanguage.English => "en",
         UiLanguage.Portuguese => "pt",
         UiLanguage.Spanish => "es",
-        _ => windows.TwoLetterISOLanguageName is "pt" or "es" ? windows.TwoLetterISOLanguageName : "en",
+        UiLanguage.Russian => "ru",
+        _ when (region ?? CultureInfo.CurrentCulture).TwoLetterISOLanguageName == "ru" => "ru",
+        _ => windows.TwoLetterISOLanguageName is "pt" or "es" or "ru" ? windows.TwoLetterISOLanguageName : "en",
     };
 
-    /// <summary>What Windows was found to speak, for a process that can't tell by itself.</summary>
-    public static UiLanguage Current => _code switch { "pt" => UiLanguage.Portuguese, "es" => UiLanguage.Spanish, _ => UiLanguage.English };
+    public static UiLanguage Current => _code switch
+    {
+        "pt" => UiLanguage.Portuguese,
+        "es" => UiLanguage.Spanish,
+        "ru" => UiLanguage.Russian,
+        _ => UiLanguage.English,
+    };
 
-    public static string L(string en, string pt, string es) => _code switch { "pt" => pt, "es" => es, _ => en };
+    public static string L(string en, string pt, string es, string ru) =>
+        _code switch { "pt" => pt, "es" => es, "ru" => ru, _ => en };
 }

@@ -406,3 +406,23 @@ body::after {
 @media (prefers-reduced-motion: reduce) {
   body::after, :is(.card, .card-s, .act, .game, .update-card, .ask-box)::after, :is(.card, .card-s, .update-card, .ask-box)::before { display: none; }
 }
+
+/* Russian labels can wrap without hiding the second line inside a fixed-height button. */
+:lang(ru) .tag { max-width: calc(100% - 42px); overflow-wrap: anywhere; }
+:lang(ru) .menu { max-height: 65vh; overflow-y: auto; }
+:lang(ru) .menu .act { flex-shrink: 0; }
+:lang(ru) .act { height: auto; min-height: 32px; white-space: normal; overflow-wrap: anywhere; }
+:lang(ru) .act.small { min-height: 28px; }
+:lang(ru) .tracks .act { min-height: 24px; }
+:lang(ru) .row-control { max-width: 62%; flex-wrap: wrap; justify-content: flex-end; }
+:lang(ru) .row-control > * { max-width: 100%; }
+:lang(ru) .row-label, :lang(ru) .badge, :lang(ru) .savebar { overflow-wrap: anywhere; }
+:lang(ru) .profile { grid-template-columns: minmax(0, 1fr) 78px 132px 128px 138px 32px; }
+:lang(ru) .profile .field { min-width: 0; font-size: 12px; }
+@media (max-width: 960px) {
+  :lang(ru) .row { flex-wrap: wrap; gap: 8px; }
+  :lang(ru) .row-control { max-width: 100%; }
+  :lang(ru) .profile { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  :lang(ru) .profile-head { display: none; }
+  :lang(ru) .savebar { flex-wrap: wrap; }
+}

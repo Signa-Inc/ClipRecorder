@@ -55,7 +55,7 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (names.Count == 0)
         {
             Directory.Delete(dir, recursive: true);
-            throw new InvalidOperationException(L("The buffer segments disappeared before they could be saved.", "Os segmentos do buffer sumiram antes de serem salvos.", "Los segmentos del búfer desaparecieron antes de poder guardarse."));
+            throw new InvalidOperationException(L("The buffer segments disappeared before they could be saved.", "Os segmentos do buffer sumiram antes de serem salvos.", "Los segmentos del búfer desaparecieron antes de poder guardarse.", "Фрагменты буфера исчезли до сохранения."));
         }
 
         // The newest segment's session decides the audio shift: that's the part people watch.
@@ -80,7 +80,7 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
         {
             var cfg = config();
             var ffmpeg = FfmpegLocator.Find(cfg.FfmpegPath, AppContext.BaseDirectory)
-                ?? throw new InvalidOperationException(L("FFmpeg was not found.", "O FFmpeg não foi encontrado.", "No se encontró FFmpeg."));
+                ?? throw new InvalidOperationException(L("FFmpeg was not found.", "O FFmpeg não foi encontrado.", "No se encontró FFmpeg.", "FFmpeg не найден."));
             var output = ClipNaming.BuildPath(cfg.ResolvedClipsFolder, snapshot.Game, snapshot.Time, File.Exists);
             Directory.CreateDirectory(Path.GetDirectoryName(output)!);
             EnsureRoomFor(snapshot.Dir, output);
@@ -106,7 +106,7 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
             {
                 PartFile.Discard(output);
                 // The snapshot stays in Pending and is retried on the next start.
-                throw new InvalidOperationException(L($"Could not write the clip: {result.FirstError}", $"Não foi possível gravar o clipe: {result.FirstError}", $"No se pudo escribir el clip: {result.FirstError}"));
+                throw new InvalidOperationException(L($"Could not write the clip: {result.FirstError}", $"Não foi possível gravar o clipe: {result.FirstError}", $"No se pudo escribir el clip: {result.FirstError}", $"Не удалось сохранить клип. {result.RussianError}"));
             }
             PartFile.Commit(output);
             if (snapshot.Bookmarks is { Count: > 0 } bookmarks)
@@ -162,7 +162,7 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (free >= needed + margin) return;
         var gb = (needed + margin) / 1024.0 / 1024 / 1024;
         throw new IOException(L($"Not enough free space on {root}: saving it needs about {gb:0.0} GB. It is kept and saved on the next start.",
-            $"Não há espaço livre suficiente em {root}: salvar precisa de cerca de {gb:0.0} GB. Ele fica guardado e é salvo na próxima vez que o Ghostclip abrir.", $"No hay espacio libre suficiente en {root}: guardarlo necesita unos {gb:0.0} GB. Se conserva y se guarda la próxima vez que se abra Ghostclip."));
+            $"Não há espaço livre suficiente em {root}: salvar precisa de cerca de {gb:0.0} GB. Ele fica guardado e é salvo na próxima vez que o Ghostclip abrir.", $"No hay espacio libre suficiente en {root}: guardarlo necesita unos {gb:0.0} GB. Se conserva y se guarda la próxima vez que se abra Ghostclip.", $"На диске {root} мало места. Нужно около {gb:0.0} ГБ. Данные сохранены до следующего запуска, когда программа повторит попытку."));
     }
 
     /// <summary>Snapshots left by a run that ended before remuxing them.</summary>

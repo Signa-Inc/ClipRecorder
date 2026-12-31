@@ -52,11 +52,11 @@ public static partial class DiscordWebhook
         // The exceptions' own text can name the address, so it isn't passed along.
         catch (HttpRequestException)
         {
-            throw new InvalidOperationException(L("Couldn't reach Discord. Is the internet up?", "Não foi possível falar com o Discord. A internet está funcionando?", "No se pudo contactar con Discord. ¿Funciona internet?"));
+            throw new InvalidOperationException(L("Couldn't reach Discord. Is the internet up?", "Não foi possível falar com o Discord. A internet está funcionando?", "No se pudo contactar con Discord. ¿Funciona internet?", "Не удалось подключиться к Discord. Проверьте интернет."));
         }
         catch (TaskCanceledException) when (!ct.IsCancellationRequested)
         {
-            throw new InvalidOperationException(L("Discord took too long to answer. Try again.", "O Discord demorou demais para responder. Tente de novo.", "Discord tardó demasiado en responder. Inténtalo de nuevo."));
+            throw new InvalidOperationException(L("Discord took too long to answer. Try again.", "O Discord demorou demais para responder. Tente de novo.", "Discord tardó demasiado en responder. Inténtalo de nuevo.", "Discord не ответил вовремя. Попробуйте ещё раз."));
         }
         using (response)
         {
@@ -68,7 +68,7 @@ public static partial class DiscordWebhook
     public static string NotAWebhook() => L(
         "That isn't a Discord webhook address. In Discord: channel settings > Integrations > Webhooks > Copy Webhook URL.",
         "Esse não é um endereço de webhook do Discord. No Discord: configurações do canal > Integrações > Webhooks > Copiar URL do webhook.",
-        "Esa no es una dirección de webhook de Discord. En Discord: ajustes del canal > Integraciones > Webhooks > Copiar URL de webhook.");
+        "Esa no es una dirección de webhook de Discord. En Discord: ajustes del canal > Integraciones > Webhooks > Copiar URL de webhook.", "Неверный адрес вебхука Discord. Откройте настройки канала в Discord, выберите «Интеграции», затем «Вебхуки» и скопируйте адрес.");
 
     private static string Refusal(HttpResponseMessage response)
     {
@@ -78,18 +78,18 @@ public static partial class DiscordWebhook
             case HttpStatusCode.RequestEntityTooLarge:
                 return L("Discord says the file is too big for this channel. Lower the Discord size limit in Settings.",
                     "O Discord diz que o arquivo é grande demais para este canal. Diminua o limite de tamanho do Discord em Configurações.",
-                    "Discord dice que el archivo es demasiado grande para este canal. Baja el límite de tamaño de Discord en Configuración.");
+                    "Discord dice que el archivo es demasiado grande para este canal. Baja el límite de tamaño de Discord en Configuración.", "Файл слишком большой для этого канала. Уменьшите лимит размера для Discord в настройках.");
             case HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.NotFound:
                 return L("This webhook no longer works: it may have been deleted in Discord. Paste a new one in Settings.",
                     "Este webhook não funciona mais: pode ter sido apagado no Discord. Cole um novo em Configurações.",
-                    "Este webhook ya no funciona: puede que se haya eliminado en Discord. Pega uno nuevo en Configuración.");
+                    "Este webhook ya no funciona: puede que se haya eliminado en Discord. Pega uno nuevo en Configuración.", "Вебхук больше не работает. Возможно, его удалили в Discord. Вставьте новый адрес в настройках.");
             case HttpStatusCode.TooManyRequests:
                 var wait = response.Headers.RetryAfter?.Delta?.TotalSeconds;
                 return wait is { } seconds
-                    ? L($"Discord asks to wait {seconds:0} s before sending more.", $"O Discord pede para esperar {seconds:0} s antes de enviar mais.", $"Discord pide esperar {seconds:0} s antes de enviar más.")
-                    : L("Discord asks to wait a little before sending more.", "O Discord pede para esperar um pouco antes de enviar mais.", "Discord pide esperar un poco antes de enviar más.");
+                    ? L($"Discord asks to wait {seconds:0} s before sending more.", $"O Discord pede para esperar {seconds:0} s antes de enviar mais.", $"Discord pide esperar {seconds:0} s antes de enviar más.", $"Discord просит подождать {seconds:0} с перед следующей отправкой.")
+                    : L("Discord asks to wait a little before sending more.", "O Discord pede para esperar um pouco antes de enviar mais.", "Discord pide esperar un poco antes de enviar más.", "Discord просит немного подождать перед следующей отправкой.");
             default:
-                return L($"Discord didn't take the file (error {code}).", $"O Discord não aceitou o arquivo (erro {code}).", $"Discord no aceptó el archivo (error {code}).");
+                return L($"Discord didn't take the file (error {code}).", $"O Discord não aceitou o arquivo (erro {code}).", $"Discord no aceptó el archivo (error {code}).", $"Discord не принял файл (ошибка {code}).");
         }
     }
 

@@ -74,7 +74,7 @@ internal sealed class LibraryPage : IAsyncDisposable
         return new LibraryPage(context, page);
     }
 
-    private static string Wwwroot
+    internal static string Wwwroot
     {
         get
         {

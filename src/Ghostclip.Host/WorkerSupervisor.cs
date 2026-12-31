@@ -92,7 +92,7 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
             if (!File.Exists(exe))
             {
                 throw new InvalidOperationException(L($"The capture worker is missing ({exe}). Reinstall Ghostclip.",
-                    $"O processo de captura não foi encontrado ({exe}). Reinstale o Ghostclip.", $"No se encontró el proceso de captura ({exe}). Reinstala Ghostclip."));
+                    $"O processo de captura não foi encontrado ({exe}). Reinstale o Ghostclip.", $"No se encontró el proceso de captura ({exe}). Reinstala Ghostclip.", $"Нет модуля записи ({exe}). Переустановите Ghostclip."));
             }
             await RunWorkerOnceAsync(exe, () => told = null, ct).ConfigureAwait(false);
         }, TimeSpan.FromSeconds(1), MaxBackoff, TimeSpan.FromMinutes(1), (error, wait) =>
@@ -206,12 +206,12 @@ internal sealed class WorkerSupervisor(ILogger log) : IAsyncDisposable
     {
         try
         {
-            return Process.Start(psi) ?? throw new InvalidOperationException(L("Could not start the recorder.", "Não foi possível iniciar o gravador.", "No se pudo iniciar la grabadora."));
+            return Process.Start(psi) ?? throw new InvalidOperationException(L("Could not start the recorder.", "Não foi possível iniciar o gravador.", "No se pudo iniciar la grabadora.", "Не удалось запустить запись."));
         }
         catch (System.ComponentModel.Win32Exception ex)
         {
             var reason = new System.ComponentModel.Win32Exception(ex.NativeErrorCode).Message;
-            throw new InvalidOperationException(L($"Could not start the recorder: {reason}", $"Não foi possível iniciar o gravador: {reason}", $"No se pudo iniciar la grabadora: {reason}"), ex);
+            throw new InvalidOperationException(L($"Could not start the recorder: {reason}", $"Não foi possível iniciar o gravador: {reason}", $"No se pudo iniciar la grabadora: {reason}", $"Не удалось запустить запись: {reason}"), ex);
         }
     }
 
