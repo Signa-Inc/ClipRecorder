@@ -32,7 +32,17 @@ internal sealed class ScreenshotTaker(Func<GhostclipConfig> config, ILogger log)
     {
         var output = ClipNaming.BuildPath(config().ResolvedClipsFolder, game, DateTime.Now, File.Exists, ".png");
         Directory.CreateDirectory(Path.GetDirectoryName(output)!);
-        picture.Save(output, System.Drawing.Imaging.ImageFormat.Png);
+        // Сначала во временный файл: при полном диске не останется обрезанной картинки.
+        try
+        {
+            picture.Save(PartFile.For(output), System.Drawing.Imaging.ImageFormat.Png);
+            PartFile.Commit(output);
+        }
+        catch
+        {
+            PartFile.Discard(output);
+            throw;
+        }
         log.Information("Screenshot saved: {Path}", output);
         return output;
     }

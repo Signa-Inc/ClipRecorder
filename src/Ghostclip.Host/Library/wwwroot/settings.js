@@ -25,6 +25,7 @@ const Settings = (() => {
     { title: L('CLIPS', 'CLIPES', 'CLIPS'), fields: [
       { key: 'hotkey', label: L('Save a clip', 'Salvar um clipe', 'Guardar un clip'), hint: L('Click, then press the keys. During a session it also adds a bookmark.', 'Clique e aperte as teclas. Durante uma sessão, também marca o momento.', 'Haz clic y pulsa las teclas. Durante una sesión, también añade un marcador.'), type: 'hotkey' },
       { key: 'screenshotHotkey', label: L('Take a screenshot', 'Tirar print', 'Hacer una captura'), hint: L('Saved as a JPEG next to the clips.', 'Salvo em JPEG junto dos clipes.', 'Se guarda como JPEG junto a los clips.'), type: 'hotkey' },
+      { key: 'regionScreenshotHotkey', label: L('Screenshot of a window or area', 'Print de janela ou área', 'Captura de ventana o zona'), hint: L('Click a window or drag over an area. Saved as a PNG and copied.', 'Clique numa janela ou arraste uma área. Salvo em PNG e copiado.', 'Haz clic en una ventana o arrastra una zona. Se guarda como PNG y se copia.'), type: 'hotkey', optional: true },
       { key: 'sessionHotkey', label: L('Record a session', 'Gravar sessão', 'Grabar sesión'),
         hint: L('Press to start and again to stop. Keeps everything in between: about 9 GB an hour at 20 Mbps.', 'Aperte para começar e de novo para parar. Guarda tudo entre os dois: uns 9 GB por hora a 20 Mbps.', 'Pulsa para empezar y otra vez para parar. Guarda todo lo que hay en medio: unos 9 GB por hora a 20 Mbps.'), type: 'hotkey' },
       { key: 'bookmarkHotkey', label: L('Mark a session', 'Marcar a sessão', 'Marcar la sesión'),
@@ -601,6 +602,7 @@ const Settings = (() => {
         case 'Paused': text = L('PAUSED', 'PAUSADO', 'PAUSADO'); kind = 'wait'; break;
         case 'Probing': text = L('DETECTING ENCODER', 'DETECTANDO ENCODER', 'DETECTANDO ENCODER'); kind = 'wait'; break;
         case 'Stopped': text = L('NOT RECORDING', 'SEM GRAVAR', 'SIN GRABAR'); break;
+        case 'Restarting': text = L('RESTARTING', 'REINICIANDO', 'REINICIANDO'); kind = 'wait'; break;
         default: text = L('STARTING', 'INICIANDO', 'INICIANDO'); kind = 'wait'; break;
       }
     }

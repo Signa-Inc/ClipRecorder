@@ -225,6 +225,7 @@ internal sealed class SettingsService(LibraryWindow window, GhostclipPaths paths
     {
         ["hotkey"] = KeyLabels.Describe(config.Hotkey),
         ["screenshotHotkey"] = KeyLabels.Describe(config.ScreenshotHotkey),
+        ["regionScreenshotHotkey"] = KeyLabels.Describe(config.RegionScreenshotHotkey),
         ["sessionHotkey"] = KeyLabels.Describe(config.SessionHotkey),
         ["micMuteHotkey"] = KeyLabels.Describe(config.MicMuteHotkey),
         ["shortClipHotkey"] = KeyLabels.Describe(config.ShortClipHotkey),

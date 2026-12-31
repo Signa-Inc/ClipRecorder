@@ -14,7 +14,7 @@ internal sealed class EncoderProber(GhostclipPaths paths, ILogger log)
 {
     private const int ProbeFrames = 30;
 
-    public async Task<ProbeResult?> ChooseAsync(string ffmpeg, GhostclipConfig config, bool force, CancellationToken ct)
+    public async Task<ProbeResult?> ChooseAsync(string ffmpeg, GhostclipConfig config, bool force, CancellationToken ct, bool remember = true)
     {
         var id = EncoderProbe.FfmpegId(ffmpeg);
         if (!force && Load() is { } cached && cached.Matches(id, config.Codec, config.Monitor, config.Capture) &&
@@ -49,7 +49,8 @@ internal sealed class EncoderProber(GhostclipPaths paths, ILogger log)
             throw new DesktopUnavailableException();
         }
         var cache = new ProbeCache(id, config.Codec, config.Monitor, DateTime.UtcNow, results, config.Capture);
-        Save(cache);
+        // Запасной способ не запоминаем: разовый сбой не должен навсегда переводить на более тяжёлый путь.
+        if (remember) Save(cache);
         return cache.Choose(config.Encoder, config.Input);
     }
 

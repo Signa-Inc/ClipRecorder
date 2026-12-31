@@ -3,8 +3,9 @@
 chcp 65001 >nul
 set "SELF=%~f0"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "& ([scriptblock]::Create([IO.File]::ReadAllText($env:SELF, [Text.Encoding]::UTF8)))"
+set "RC=%errorlevel%"
 if not defined GC_NOPAUSE pause
-exit /b
+exit /b %RC%
 #>
 
 # Установка программы записи (Ghostclip с доработками).
@@ -22,8 +23,13 @@ function Find-Ffmpeg {
         # ярлык winget разворачиваем до настоящего файла
         $item = Get-Item -LiteralPath $path
         if ($item.LinkType -eq 'SymbolicLink') { $path = @($item.Target)[0] }
-        # подходит только сборка, умеющая снимать экран (фильтр ddagrab)
-        if ((& $path -hide_banner -filters 2>$null | Out-String) -match 'ddagrab') { return $path }
+        # подходит сборка одним файлом (без соседних DLL), с ffprobe, умеющая
+        # снимать экран (ddagrab) и кодировать на видеокарте
+        $folder = Split-Path $path
+        if (-not (Test-Path -LiteralPath "$folder\ffprobe.exe")) { continue }
+        if (Get-ChildItem -LiteralPath $folder -Filter 'avcodec-*.dll') { continue }
+        if ((& $path -hide_banner -filters 2>$null | Out-String) -notmatch 'ddagrab') { continue }
+        if ((& $path -hide_banner -encoders 2>$null | Out-String) -match 'h264_(nvenc|amf|qsv)') { return $path }
     }
     return $null
 }
@@ -60,17 +66,21 @@ try {
     if ([Threading.EventWaitHandle]::TryOpenExisting('Local\Ghostclip.Exit', [ref]$exit)) {
         $exit.Set() | Out-Null
         $exit.Dispose()
-        Start-Sleep -Seconds 4
     }
-    Get-Process Ghostclip, Ghostclip.Worker -ErrorAction SilentlyContinue |
-        Where-Object { $_.Path -and $_.Path.StartsWith("$target\", [StringComparison]::OrdinalIgnoreCase) } |
-        Stop-Process -Force
+    # ждём до 15 секунд, пока старая копия допишет файлы и закроется сама
+    function Get-Running {
+        Get-Process Ghostclip, Ghostclip.Worker, ffmpeg, ffprobe -ErrorAction SilentlyContinue |
+            Where-Object { $_.Path -and $_.Path.StartsWith("$target\", [StringComparison]::OrdinalIgnoreCase) }
+    }
+    for ($i = 0; $i -lt 30 -and (Get-Running); $i++) { Start-Sleep -Milliseconds 500 }
+    Get-Running | Stop-Process -Force
     Start-Sleep -Seconds 1
 
     # 4. Копируем программу и FFmpeg
     New-Item -ItemType Directory -Force "$target\ffmpeg" | Out-Null
     Copy-Item "$source\*" $target -Recurse -Force
     Copy-Item -LiteralPath $ffmpeg "$target\ffmpeg\ffmpeg.exe" -Force
+    Copy-Item -LiteralPath (Join-Path (Split-Path $ffmpeg) 'ffprobe.exe') "$target\ffmpeg\ffprobe.exe" -Force
     Copy-Item -LiteralPath (Join-Path (Split-Path $env:SELF) 'LICENSE-Ghostclip.txt') $target -Force
     # файлы из интернета Windows помечает как "заблокированные" - снимаем пометку со своей копии
     Get-ChildItem $target -Recurse -File | Unblock-File
@@ -111,4 +121,5 @@ catch {
     Write-Host ''
     Write-Host "ОШИБКА: $($_.Exception.Message)" -ForegroundColor Red
     Write-Host "Строка: $($_.InvocationInfo.ScriptLineNumber)"
+    exit 1
 }

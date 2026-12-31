@@ -20,14 +20,18 @@ public static class TsTail
         return data.Length;
     }
 
-    public static void CutUnfinishedFrame(string path)
+    /// <returns>false - целого кадра в файле нет вовсе, такой кусок склеивать не нужно.</returns>
+    public static bool CutUnfinishedFrame(string path)
     {
         using var file = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
         var data = new byte[file.Length];
         file.ReadExactly(data);
         var keep = CompleteLength(data);
-        // Пустой файл не склеится: лучше оставить как есть.
-        if (keep > 0) file.SetLength(keep);
+        if (keep == data.Length) return true;
+        // Кадр был один-единственный: после обрезки остались бы только служебные таблицы.
+        if (CompleteLength(data.AsSpan(0, keep)) == keep) return false;
+        file.SetLength(keep);
+        return true;
     }
 
     private static bool StartsVideoFrame(ReadOnlySpan<byte> p)

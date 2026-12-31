@@ -854,7 +854,7 @@ function renderGrid() {
   // The list changed under the question: it is asked again about what is there now.
   binAsking = false;
   $('empty').hidden = state.clips.length > 0;
-  $('empty-hint').textContent = L(`Press ${state.saveKey} in a game to save a clip.`, `Aperte ${state.saveKey} num jogo para salvar um clipe.`, `Pulsa ${state.saveKey} en un juego para guardar un clip.`);
+  $('empty-hint').textContent = L(`Press ${state.saveKey} at any moment to save a clip.`, `Aperte ${state.saveKey} a qualquer momento para salvar um clipe.`, `Pulsa ${state.saveKey} en cualquier momento para guardar un clip.`);
   $('no-match').hidden = state.clips.length === 0 || clips.length > 0;
   $('count').textContent = state.clips.length
     ? `${clips.length} ${clips.length === 1 ? L('CLIP', 'CLIPE', 'CLIP') : L('CLIPS', 'CLIPES', 'CLIPS')}` : '';

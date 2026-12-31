@@ -76,7 +76,16 @@ internal sealed class SessionRecorder : IDisposable
         SavedParts = 0;
         // From the segment being written now: the session starts at most 2 s early, never late.
         var segments = SegmentRing.Scan(BufferDir);
-        BeginPart(segments.Count > 0 ? segments[^1].Sequence : 0, resumedAfterUtc: null);
+        try
+        {
+            BeginPart(segments.Count > 0 ? segments[^1].Sequence : 0, resumedAfterUtc: null);
+        }
+        catch
+        {
+            _running = false;
+            _dir = null;
+            throw;
+        }
         _timer.Start();
         _log.Information("Session recording started for {Game} from segment {From}", game, _from);
     }
@@ -126,7 +135,8 @@ internal sealed class SessionRecorder : IDisposable
         // A stop seen late (the tray busy for a second) can have let the last part take this run's first
         // segments: this one starts after them, never on a segment already saved.
         var from = runStart ?? -1;
-        if (runStart is { } start && _linked.Contains(start)) from = _linked.Max + 1;
+        // Только если номер из середины прошлой части: после очистки буфера счёт идёт заново с нуля.
+        if (runStart is { } start && _linked.Contains(start) && start > _linked.Min) from = _linked.Max + 1;
         BeginPart(from, resumedAfterUtc: after, runStart);
         _log.Information("Session continues in a new part");
     }
@@ -195,7 +205,7 @@ internal sealed class SessionRecorder : IDisposable
         {
             var segment = segments.First(s => s.Sequence == sequence);
             var target = Path.Combine(dir, Path.GetFileName(segment.Path));
-            var ok = sequence == writing ? _saver.CopyGrowing(segment.Path, target) : _saver.LinkOrCopy(segment.Path, target);
+            var ok = sequence == writing ? _saver.CopyUnfinished(segment.Path, target) : _saver.LinkOrCopy(segment.Path, target);
             if (!ok) continue;
             _linked.Add(sequence);
             added = true;

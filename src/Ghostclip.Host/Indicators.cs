@@ -99,30 +99,46 @@ internal sealed class ScreenBorder : IDisposable
     }
 }
 
-/// <summary>Значок справа снизу: цветная точка и короткая подпись.</summary>
+/// <summary>
+/// Значок справа снизу: маленький квадрат с рисунком без подписи (стрелка по кругу - повтор
+/// включён, красный кружок - идёт запись). Для коротких сообщений растягивается под текст.
+/// </summary>
 internal sealed class Badge : HiddenFromCaptureWindow
 {
-    private string _text = "";
-    private Color _dot;
+    private const int IconSide = 36;
+    private string? _message;
+    private bool _record;
     private readonly Font _font = new("Segoe UI", 10f, FontStyle.Bold);
 
     public Badge()
     {
         BackColor = Color.FromArgb(28, 28, 30);
-        Opacity = 0.9;
+        Opacity = 0.85;
     }
 
-    public void Show(Rectangle workArea, float scale, string text, Color dot)
+    /// <summary>Значок повтора, а во время записи рядом ещё и значок записи.</summary>
+    public void ShowIcons(Rectangle workArea, float scale, bool record)
     {
-        _text = text;
-        _dot = dot;
-        var textWidth = TextRenderer.MeasureText(text, _font, Size.Empty, TextFormatFlags.NoPadding).Width;
+        _message = null;
+        _record = record;
+        var side = (int)(IconSide * scale);
+        Place(workArea, scale, record ? side * 2 : side, side);
+    }
+
+    /// <summary>Короткое сообщение с синей точкой.</summary>
+    public void ShowMessage(Rectangle workArea, float scale, string message)
+    {
+        _message = message;
+        var textWidth = TextRenderer.MeasureText(message, _font, Size.Empty, TextFormatFlags.NoPadding).Width;
         // MeasureText считает в DPI главного экрана, поэтому берём запас под масштаб.
-        var height = (int)(34 * scale);
-        var width = (int)(textWidth + 48 * scale);
+        Place(workArea, scale, (int)(textWidth + 48 * scale), (int)(IconSide * scale));
+    }
+
+    private void Place(Rectangle workArea, float scale, int width, int height)
+    {
         var margin = (int)(14 * scale);
         ShowAt(new Rectangle(workArea.Right - width - margin, workArea.Bottom - height - margin, width, height));
-        using var path = Rounded(new Rectangle(0, 0, width, height), height / 2);
+        using var path = Rounded(new Rectangle(0, 0, width, height), Math.Max(3, height / 5));
         Region = new Region(path);
         Invalidate();
     }
@@ -132,11 +148,42 @@ internal sealed class Badge : HiddenFromCaptureWindow
         base.OnPaint(e);
         var g = e.Graphics;
         g.SmoothingMode = SmoothingMode.AntiAlias;
-        var dotSize = Height / 3;
-        using var brush = new SolidBrush(_dot);
-        g.FillEllipse(brush, Height / 3, (Height - dotSize) / 2, dotSize, dotSize);
-        var area = new Rectangle(Height / 3 + dotSize + Height / 5, 0, Width, Height);
-        TextRenderer.DrawText(g, _text, _font, area, Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+        if (_message is not null)
+        {
+            var dot = Height / 3;
+            using var blue = new SolidBrush(Color.FromArgb(10, 132, 255));
+            g.FillEllipse(blue, dot, (Height - dot) / 2, dot, dot);
+            var area = new Rectangle(dot * 2 + Height / 5, 0, Width, Height);
+            TextRenderer.DrawText(g, _message, _font, area, Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+            return;
+        }
+        DrawReplay(g, new PointF(Height / 2f, Height / 2f), Height);
+        if (_record) DrawRecord(g, new PointF(Height * 1.5f, Height / 2f), Height);
+    }
+
+    // Стрелка по кругу с треугольником "играть" внутри.
+    private static void DrawReplay(Graphics g, PointF c, float side)
+    {
+        var r = side * 0.29f;
+        using var pen = new Pen(Color.FromArgb(118, 222, 110), side * 0.085f);
+        using var brush = new SolidBrush(pen.Color);
+        // Дуга идёт по часовой стрелке и кончается сверху, там же остриё стрелки.
+        g.DrawArc(pen, c.X - r, c.Y - r, r * 2, r * 2, -25, 295);
+        var head = side * 0.15f;
+        g.FillPolygon(brush, [new PointF(c.X + head, c.Y - r), new PointF(c.X - head * 0.35f, c.Y - r - head * 0.85f), new PointF(c.X - head * 0.35f, c.Y - r + head * 0.85f)]);
+        var play = side * 0.11f;
+        g.FillPolygon(Brushes.White, [new PointF(c.X - play * 0.7f, c.Y - play), new PointF(c.X + play, c.Y), new PointF(c.X - play * 0.7f, c.Y + play)]);
+    }
+
+    // Белое кольцо с красным кружком.
+    private static void DrawRecord(Graphics g, PointF c, float side)
+    {
+        var ring = side * 0.3f;
+        var dot = side * 0.19f;
+        using var pen = new Pen(Color.White, side * 0.065f);
+        using var red = new SolidBrush(Color.FromArgb(255, 59, 48));
+        g.DrawEllipse(pen, c.X - ring, c.Y - ring, ring * 2, ring * 2);
+        g.FillEllipse(red, c.X - dot, c.Y - dot, dot * 2, dot * 2);
     }
 
     private static GraphicsPath Rounded(Rectangle r, int radius)
@@ -160,16 +207,14 @@ internal sealed class Badge : HiddenFromCaptureWindow
 
 /// <summary>
 /// Что сейчас показывать на экране:
-/// идёт запись - красная рамка и значок со временем;
-/// работает только повтор - маленький значок с зелёной точкой;
+/// идёт запись - красная рамка и два значка (повтор и запись);
+/// работает только повтор - один маленький значок;
 /// скриншот - короткая белая вспышка рамки;
 /// короткое сообщение ("Повтор сохранён") - пару секунд вместо значка.
 /// </summary>
 internal sealed class Indicators : IDisposable
 {
     private static readonly Color Red = Color.FromArgb(255, 59, 48);
-    private static readonly Color Green = Color.FromArgb(52, 199, 89);
-    private static readonly Color Blue = Color.FromArgb(10, 132, 255);
 
     private readonly ScreenBorder _recordBorder = new();
     private readonly ScreenBorder _flashBorder = new();
@@ -183,8 +228,6 @@ internal sealed class Indicators : IDisposable
     private bool _showBorder;
     private bool _buffering;
     private bool _recording;
-    private string _recordingText = "";
-    private string _bufferText = "";
     private string? _notice;
 
     public Indicators()
@@ -203,12 +246,10 @@ internal sealed class Indicators : IDisposable
     }
 
     /// <param name="deviceName">Имя записываемого монитора (\\.\DISPLAY1), null - главный.</param>
-    public void Update(string? deviceName, bool showBadge, bool showBorder, bool buffering, bool recording,
-        string recordingText, string bufferText)
+    public void Update(string? deviceName, bool showBadge, bool showBorder, bool buffering, bool recording)
     {
         _screen = Screen.AllScreens.FirstOrDefault(s => s.DeviceName == deviceName) ?? Screen.PrimaryScreen!;
         (_showBadge, _showBorder, _buffering, _recording) = (showBadge, showBorder, buffering, recording);
-        (_recordingText, _bufferText) = (recordingText, bufferText);
         Draw();
     }
 
@@ -242,9 +283,8 @@ internal sealed class Indicators : IDisposable
         else _recordBorder.Hide();
 
         if (!_showBadge) _badge.Hide();
-        else if (_notice is not null) _badge.Show(_screen.WorkingArea, Scale(), _notice, Blue);
-        else if (_recording) _badge.Show(_screen.WorkingArea, Scale(), _recordingText, Red);
-        else if (_buffering) _badge.Show(_screen.WorkingArea, Scale(), _bufferText, Green);
+        else if (_notice is not null) _badge.ShowMessage(_screen.WorkingArea, Scale(), _notice);
+        else if (_recording || _buffering) _badge.ShowIcons(_screen.WorkingArea, Scale(), _recording);
         else _badge.Hide();
     }
 

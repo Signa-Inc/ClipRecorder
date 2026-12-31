@@ -23,6 +23,21 @@ public class TsTailTests
     }
 
     [Fact]
+    public void A_file_with_one_unfinished_frame_is_not_usable()
+    {
+        var path = Path.GetTempFileName();
+        try
+        {
+            File.WriteAllBytes(path, [.. Packet(true, 0xC0), .. Packet(true, 0xE0), .. Packet(false, 0)]);
+            Assert.False(TsTail.CutUnfinishedFrame(path));
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Without_a_video_frame_nothing_is_cut()
     {
         byte[] data = [.. Packet(true, 0xC0), .. Packet(false, 0)];

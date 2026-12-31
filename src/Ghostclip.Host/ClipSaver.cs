@@ -36,26 +36,21 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
         var plan = ClipPlanner.Plan(SegmentRing.Scan(paths.BufferDirFor(cfg)), seconds ?? cfg.ClipSecondsFor(game), GhostclipConfig.SegmentSeconds, recording);
         if (plan.IsEmpty)
         {
-            throw new InvalidOperationException(L("Nothing recorded yet: the replay buffer is empty.", "Nada gravado ainda: o buffer de replay está vazio.", "Aún no se ha grabado nada: el búfer de repetición está vacío."));
+            throw new InvalidOperationException(L("Nothing recorded yet: the replay buffer is empty.", "Nada gravado ainda: o buffer de replay está vazio.", "Aún no se ha grabado nada: el búfer de repetición está vacío.", "Пока нечего сохранять: запись только началась или перезапускается."));
         }
 
         var dir = Path.Combine(paths.PendingDirFor(cfg), now.ToString("yyyyMMdd-HHmmss-fff", CultureInfo.InvariantCulture));
         Directory.CreateDirectory(dir);
         var names = new List<string>();
-        foreach (var segment in plan.Complete)
+        // Последний кусок может кончаться половиной кадра: и пока FFmpeg его пишет,
+        // и после того как он упал. Его копируем и подрезаем, остальные берём ссылкой.
+        var last = plan.Current ?? plan.Complete[^1];
+        foreach (var segment in plan.Complete.Append(plan.Current ?? default).Where(s => s.Path is not null))
         {
             var name = Path.GetFileName(segment.Path);
-            if (LinkOrCopy(segment.Path, Path.Combine(dir, name))) names.Add(name);
-        }
-        if (plan.Current is { } current)
-        {
-            var name = Path.GetFileName(current.Path);
-            if (CopyGrowing(current.Path, Path.Combine(dir, name)))
-            {
-                // Последний кадр мог скопироваться наполовину: убираем его.
-                TsTail.CutUnfinishedFrame(Path.Combine(dir, name));
-                names.Add(name);
-            }
+            var target = Path.Combine(dir, name);
+            var ok = segment.Path == last.Path ? CopyUnfinished(segment.Path, target) : LinkOrCopy(segment.Path, target);
+            if (ok) names.Add(name);
         }
         if (names.Count == 0)
         {
@@ -95,6 +90,18 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
             var timeout = TimeSpan.FromSeconds(Math.Max(120, snapshot.Segments));
             var result = await ProcessRunner.RunAsync(ffmpeg, FfmpegArgs.Remux(Path.Combine(snapshot.Dir, PendingClip.ListFile), PartFile.For(output), snapshot.AudioLeadMs, snapshot.AudioTitles),
                 timeout, ProcessPriorityClass.BelowNormal, ct).ConfigureAwait(false);
+            if (result.Succeeded && ClipJoiner.LostAClip(result.StdErr))
+            {
+                // FFmpeg остановился на испорченном куске и всё равно сказал "успех". Ролик короче,
+                // чем должен быть, поэтому куски не удаляем, а откладываем в соседнюю папку.
+                PartFile.Commit(output);
+                var damaged = Path.Combine(Path.GetDirectoryName(Path.GetDirectoryName(snapshot.Dir))!, "Damaged");
+                Directory.CreateDirectory(damaged);
+                var kept = Path.Combine(damaged, Path.GetFileName(snapshot.Dir));
+                Directory.Move(snapshot.Dir, kept);
+                log.Error("Only part of the clip could be written to {Path}; its segments are kept in {Kept}: {Errors}", output, kept, result.FirstError);
+                throw new InvalidOperationException(L($"Only part of the clip was saved. Its pieces are kept in {kept}", $"Só parte do clipe foi salva. Os pedaços estão em {kept}", $"Solo se guardó parte del clip. Sus trozos están en {kept}", $"Ролик сохранён не целиком. Куски оставлены в папке {kept}"));
+            }
             if (!result.Succeeded)
             {
                 PartFile.Discard(output);
@@ -201,6 +208,15 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
             log.Debug("Skipping {Segment}: {Error}", source, ex.Message);
             return false;
         }
+    }
+
+    // Копия куска, который ещё пишется или оборвался: без половины кадра в конце.
+    internal bool CopyUnfinished(string source, string target)
+    {
+        if (!CopyGrowing(source, target)) return false;
+        if (TsTail.CutUnfinishedFrame(target)) return true;
+        File.Delete(target);
+        return false;
     }
 
     // Copies the bytes written so far. The recorder keeps writing to its file.

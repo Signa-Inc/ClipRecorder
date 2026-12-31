@@ -28,7 +28,7 @@ public class FirstLookTests(Edge edge)
         await page.SendAsync(new LibraryEvent("clips", Clips: [], HotkeyLabels: new Dictionary<string, string> { ["hotkey"] = "Ctrl+´" }));
 
         Assert.True(await page.Page.Locator("#empty").IsVisibleAsync());
-        Assert.Equal("Press Ctrl+´ in a game to save a clip.", await TextAsync(page, "#empty-hint"));
+        Assert.Equal("Press Ctrl+´ at any moment to save a clip.", await TextAsync(page, "#empty-hint"));
         Assert.True(await page.Page.Locator("#no-match").IsHiddenAsync());
         Assert.Equal("", await TextAsync(page, "#count"));
         await page.Page.Locator("#empty-folder").ClickAsync();

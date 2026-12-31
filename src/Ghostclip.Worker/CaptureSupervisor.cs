@@ -42,6 +42,13 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
     private volatile string? _runId;
     private long _runStart;
     private int _runs;
+    // Кусок, который уже подрезан: при повторных неудачных запусках не режем его снова.
+    private string? _trimmed;
+    private int _probeFailures;
+    // Каким по счёту способом пробуем писать (см. CaptureFallback); 0 - обычный.
+    private int _attempt;
+    // Последняя причина остановки, о которой уже сказали: повторяем попытки молча.
+    private string? _lastFail;
     private string? _encoder;
     private string? _game;
     private uint _gamePid;
@@ -146,15 +153,17 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
                 {
                     await FailAsync(UiText.L(
                         "FFmpeg was not found. Put it in the ffmpeg folder next to Ghostclip or set ffmpegPath in config.json.",
-                        "O FFmpeg não foi encontrado. Coloque-o na pasta ffmpeg ao lado do Ghostclip ou defina ffmpegPath no config.json.", "No se encontró FFmpeg. Colócalo en la carpeta ffmpeg junto a Ghostclip o define ffmpegPath en config.json."), ct).ConfigureAwait(false);
+                        "O FFmpeg não foi encontrado. Coloque-o na pasta ffmpeg ao lado do Ghostclip ou defina ffmpegPath no config.json.", "No se encontró FFmpeg. Colócalo en la carpeta ffmpeg junto a Ghostclip o define ffmpegPath en config.json."), ct, retry: true).ConfigureAwait(false);
                     continue;
                 }
 
-                _state = WorkerState.Probing;
+                // Пока повторяем после отказа, причина остаётся на виду в трее.
+                _state = _probeFailures == 0 ? WorkerState.Probing : WorkerState.Stopped;
                 ProbeResult? choice;
+                var attempt = CaptureFallback.Apply(_config, _attempt);
                 try
                 {
-                    choice = await _prober.ChooseAsync(ffmpeg, _config, forceProbe, ct).ConfigureAwait(false);
+                    choice = await _prober.ChooseAsync(ffmpeg, attempt, forceProbe, ct, remember: _attempt == 0).ConfigureAwait(false);
                 }
                 catch (DesktopUnavailableException)
                 {
@@ -165,20 +174,41 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
                 if (_pause.MustStop) continue;
                 if (choice is null)
                 {
+                    // Этим способом не вышло: пробуем следующий, и только когда не вышло никаким - говорим.
+                    _attempt = (_attempt + 1) % CaptureFallback.Count;
+                    forceProbe = true;
+                    if (_attempt != 0) continue;
                     // Never fall back to a CPU encoder: it would cost far more FPS than promised.
-                    await FailAsync(UiText.L(
-                        "No hardware encoder (NVENC, AMF or QuickSync) works on this PC. Ghostclip does not record with a CPU encoder.",
-                        "Nenhum encoder de hardware (NVENC, AMF ou QuickSync) funciona neste PC. O Ghostclip não grava com encoder de CPU.", "Ningún encoder de hardware (NVENC, AMF o QuickSync) funciona en este PC. Ghostclip no graba con un encoder de CPU."), ct).ConfigureAwait(false);
+                    // Драйвер мог ещё не проснуться (вход в Windows, выключенный монитор): пробуем снова, всё реже.
+                    _state = WorkerState.Stopped;
+                    if (++_probeFailures == 1)
+                    {
+                        var message = UiText.L(
+                            "No hardware encoder (NVENC, AMF or QuickSync) works on this PC. Ghostclip does not record with a CPU encoder.",
+                            "Nenhum encoder de hardware (NVENC, AMF ou QuickSync) funciona neste PC. O Ghostclip não grava com encoder de CPU.", "Ningún encoder de hardware (NVENC, AMF o QuickSync) funciona en este PC. Ghostclip no graba con un encoder de CPU.");
+                        _log.Error("{Message}", message);
+                        await SendAsync(new IpcMessage { Type = IpcType.Error, Message = message, Fatal = true }, ct).ConfigureAwait(false);
+                    }
+                    var retryIn = TimeSpan.FromSeconds(Math.Min(60, 5 << Math.Min(_probeFailures - 1, 4)));
+                    var changed = _configs.NextAsync(ct);
+                    if (await Task.WhenAny(changed, _pause.Changed, Task.Delay(retryIn, ct)).ConfigureAwait(false) == changed)
+                    {
+                        await TakeConfigAsync(ct).ConfigureAwait(false);
+                    }
+                    ct.ThrowIfCancellationRequested();
                     continue;
                 }
+                _probeFailures = 0;
+                _lastFail = null;
 
-                var settings = CaptureSettings.From(_config, choice.Encoder, choice.Input, CaptureMonitor.HandleFor(_config, _log));
+                var settings = CaptureSettings.From(attempt, choice.Encoder, choice.Input, CaptureMonitor.HandleFor(attempt, _log));
                 _encoder = settings.Describe();
                 var outcome = await RecordOnceAsync(ffmpeg, settings, ct).ConfigureAwait(false);
                 if (outcome is Outcome.Reconfigured or Outcome.Paused || ct.IsCancellationRequested)
                 {
                     backoff = TimeSpan.FromSeconds(1);
                     quickFailures = 0;
+                    _attempt = 0;
                     continue;
                 }
 
@@ -194,17 +224,28 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
                 _state = WorkerState.Restarting;
                 _log.Warning("Recorder exited after {Uptime:0.0} s; restarting in {Delay} s. Last errors: {Errors}",
                     uptime.TotalSeconds, backoff.TotalSeconds, errors);
-                if (uptime < TimeSpan.FromSeconds(10) && ++quickFailures >= 3)
+                // Долго работала и упала - это разовый сбой: начинаем снова с обычного способа.
+                if (uptime > TimeSpan.FromSeconds(60) && _attempt != 0)
                 {
-                    // The cached encoder choice may no longer be valid (driver update, GPU swap).
+                    _attempt = 0;
                     forceProbe = true;
-                    quickFailures = 0;
                 }
                 if (uptime > TimeSpan.FromSeconds(30))
                 {
                     backoff = TimeSpan.FromSeconds(1);
+                    quickFailures = 0;
                 }
-                await SendAsync(new IpcMessage { Type = IpcType.Error, Message = $"Recording stopped ({errors}). Restarting." }, ct).ConfigureAwait(false);
+                // 20 секунд: зависшая без единого кадра запись убивается примерно на пятнадцатой.
+                else if (uptime < TimeSpan.FromSeconds(20) && ++quickFailures >= 3)
+                {
+                    // The cached encoder choice may no longer be valid (driver update, GPU swap).
+                    forceProbe = true;
+                    quickFailures = 0;
+                    _attempt = (_attempt + 1) % CaptureFallback.Count;
+                    _log.Warning("Recording keeps failing; trying another way (attempt {Attempt})", _attempt);
+                    // Одиночный перезапуск не повод пугать: говорим, только когда не выходит раз за разом.
+                    await SendAsync(new IpcMessage { Type = IpcType.Error, Message = $"Recording stopped ({errors}). Restarting." }, ct).ConfigureAwait(false);
+                }
                 var pauseChanged = _pause.Changed;
                 if (!_pause.MustStop) await Task.WhenAny(Task.Delay(backoff, ct), pauseChanged).ConfigureAwait(false);
                 ct.ThrowIfCancellationRequested();
@@ -277,11 +318,12 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
 
         var previous = SegmentRing.Scan(BufferDir);
         // Прошлый запуск мог оборваться (сбой, выключение): в последнем куске полкадра.
-        if (previous.Count > 0)
+        if (previous.Count > 0 && previous[^1].Path != _trimmed)
         {
             try
             {
-                TsTail.CutUnfinishedFrame(previous[^1].Path);
+                if (!TsTail.CutUnfinishedFrame(previous[^1].Path)) File.Delete(previous[^1].Path);
+                _trimmed = previous[^1].Path;
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
@@ -376,6 +418,7 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
     private async Task WaitWhilePausedAsync(CancellationToken ct)
     {
         _state = WorkerState.Paused;
+        _lastFail = null;
         _log.Information("Recording paused; deleting the replay buffer");
         lock (_routing)
         {
@@ -416,6 +459,7 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
     // Numbering starts over with an empty buffer, so what described the old segments goes too. Returns the segments left.
     private int ClearBuffer(string dir)
     {
+        _trimmed = null;
         DeleteSegments(SegmentRing.Scan(dir));
         foreach (var session in AudioSync.Scan(dir)) AudioSync.Delete(dir, session);
         return SegmentRing.Scan(dir).Count;
@@ -426,6 +470,8 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
     {
         var oldBuffer = BufferDir;
         _config = await _configs.TakeAsync(ct).ConfigureAwait(false);
+        _lastFail = null;
+        _attempt = 0;
         SetLogLevel(_config.LogLevel);
         if (LeaveBufferDir(oldBuffer)) _log.Information("Replay buffer moved to {Dir}", BufferDir);
     }
@@ -481,9 +527,13 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
     /// <param name="retry">The problem can go away by itself, a drive that was late or came back: tries again every few seconds.</param>
     private async Task FailAsync(string message, CancellationToken ct, bool retry = false)
     {
-        _log.Error("{Message}", message);
         _state = WorkerState.Stopped;
-        await SendAsync(new IpcMessage { Type = IpcType.Error, Message = message, Fatal = true }, ct).ConfigureAwait(false);
+        if (message != _lastFail)
+        {
+            _lastFail = message;
+            _log.Error("{Message}", message);
+            await SendAsync(new IpcMessage { Type = IpcType.Error, Message = message, Fatal = true }, ct).ConfigureAwait(false);
+        }
         // Nothing to do until the user changes something, or pauses: the buffer still has to go.
         while (true)
         {

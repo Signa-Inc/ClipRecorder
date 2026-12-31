@@ -22,8 +22,10 @@ internal static partial class InputDesktop
         if (!WTSQuerySessionInformationW(0, WTS_CURRENT_SESSION, WTSSessionInfoEx, out var buffer, out var bytes)) return false;
         try
         {
-            // WTSINFOEXW: DWORD Level, then WTSINFOEX_LEVEL1_W { SessionId, SessionState, SessionFlags, ... }.
-            return bytes >= 16 && *(int*)buffer == 1 && *(int*)(buffer + 12) == WTS_SESSIONSTATE_LOCK;
+            // WTSINFOEXW: DWORD Level и 4 байта выравнивания, затем WTSINFOEX_LEVEL1_W с отступа 8:
+            // SessionId (8), SessionState (12), SessionFlags (16). На отступе 12 у открытого сеанса 0,
+            // и он выглядел заблокированным: запись не возобновлялась.
+            return bytes >= 20 && *(int*)buffer == 1 && *(int*)(buffer + 16) == WTS_SESSIONSTATE_LOCK;
         }
         finally
         {

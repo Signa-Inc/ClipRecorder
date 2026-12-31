@@ -48,6 +48,8 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ClipSaver _saver;
     private readonly System.Windows.Forms.Timer _foregroundTimer = new() { Interval = 2000 };
     private readonly System.Windows.Forms.Timer _diskTimer = new() { Interval = 60_000 };
+    // Клавиши, занятые другой программой (оверлей NVIDIA): пробуем забрать, пока не освободятся.
+    private readonly System.Windows.Forms.Timer _hotkeyRetry = new() { Interval = 5000 };
     private readonly LowDiskWatch _lowDisk = new();
     private string _foreground = ClipNaming.FallbackGame;
     private string _game = ClipNaming.FallbackGame;
@@ -159,6 +161,8 @@ internal sealed class TrayApp : ApplicationContext
         Microsoft.Win32.SystemEvents.SessionEnded += OnSessionEnded;
         _diskTimer.Tick += (_, _) => CheckDiskSpace();
         _diskTimer.Start();
+        _hotkeyRetry.Tick += (_, _) => RetryHotkeys();
+        _hotkeyRetry.Start();
 
         // First update check two minutes after start, then every six hours.
         _updateItem.Click += (_, _) => RestartToUpdate();
@@ -353,15 +357,37 @@ internal sealed class TrayApp : ApplicationContext
         ApplyTexts();
     }
 
+    // Without a microphone track the mute key stays free for other programs.
+    // So do the short clip, pause, bookmark and area screenshot keys, until one is chosen.
+    private bool WantsHotkey(HotkeyAction action) => action switch
+    {
+        HotkeyAction.MicMute => _config.Microphone,
+        HotkeyAction.ShortClip => _config.HasShortClipHotkey,
+        HotkeyAction.Pause => _config.HasPauseHotkey,
+        HotkeyAction.Bookmark => _config.HasBookmarkHotkey,
+        HotkeyAction.RegionScreenshot => _config.RegionScreenshotHotkey.Length > 0,
+        _ => true,
+    };
+
+    private void RetryHotkeys()
+    {
+        if (_shuttingDown || Library.LibraryProgram.IsCapturingHotkey()) return;
+        var taken = false;
+        foreach (var action in Enum.GetValues<HotkeyAction>())
+        {
+            if (!WantsHotkey(action) || _hotkeyLabels.ContainsKey(action)) continue;
+            var gesture = _config.Hotkeys[(int)action];
+            if (!_hotkey.TryRegister(action, gesture, out _)) continue;
+            _hotkeyLabels[action] = KeyLabels.Describe(gesture);
+            _log.Information("Hotkey {Gesture} is free now and registered", gesture);
+            taken = true;
+        }
+        if (taken) ApplyTexts();
+    }
+
     private void Register(HotkeyAction action, GhostclipConfig? previous)
     {
-        // Without a microphone track the mute key stays free for other programs.
-        if (action == HotkeyAction.MicMute && !_config.Microphone) return;
-        // So do the short clip, pause and bookmark keys, until one is chosen.
-        if (action == HotkeyAction.ShortClip && !_config.HasShortClipHotkey) return;
-        if (action == HotkeyAction.Pause && !_config.HasPauseHotkey) return;
-        if (action == HotkeyAction.Bookmark && !_config.HasBookmarkHotkey) return;
-        if (action == HotkeyAction.RegionScreenshot && _config.RegionScreenshotHotkey.Length == 0) return;
+        if (!WantsHotkey(action)) return;
         var gesture = _config.Hotkeys[(int)action];
         var old = previous?.Hotkeys.ElementAtOrDefault((int)action);
         if (_hotkey.TryRegister(action, gesture, out var error))
@@ -377,8 +403,8 @@ internal sealed class TrayApp : ApplicationContext
         }
         else
         {
-            Notify(L("Hotkey not available", "Hotkey indisponível", "Tecla no disponible"),
-                L($"{error} Pick another one in Settings.", $"{error} Escolha outra em Configurações.", $"{error} Elige otra en Configuración."), ToolTipIcon.Warning);
+            Notify(L("Hotkey not available", "Hotkey indisponível", "Tecla no disponible", "Клавиша занята"),
+                L($"{error} Pick another one in Settings.", $"{error} Escolha outra em Configurações.", $"{error} Elige otra en Configuración.", $"{error} Как только освободится, заберу сам. Или поменяй в настройках."), ToolTipIcon.Warning);
         }
     }
 
@@ -432,6 +458,7 @@ internal sealed class TrayApp : ApplicationContext
         try
         {
             ConfigStore.Save(_paths.ConfigFile, change(_config).Normalize());
+            ReloadConfig();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -449,10 +476,16 @@ internal sealed class TrayApp : ApplicationContext
         if (_shuttingDown) return;
         var recorder = !Paused && _status.State == WorkerState.Recording;
         var session = recorder && _session.Running;
-        _indicators.Update(Ghostclip.Native.Displays.Handle(_config.Monitor).Device,
-            _config.ShowIndicator, _config.ShowRecordingBorder, recorder, session,
-            L($"REC {Clock(_session.Elapsed)}", $"REC {Clock(_session.Elapsed)}", $"REC {Clock(_session.Elapsed)}", $"Запись {Clock(_session.Elapsed)}"),
-            L($"Replay {Length()}", $"Replay {Length()}", $"Replay {Length()}", $"Повтор {Length()}"));
+        string? device = null;
+        try
+        {
+            device = Ghostclip.Native.Displays.Handle(_config.Monitor).Device;
+        }
+        catch (Exception ex) when (ex is System.Runtime.InteropServices.COMException or InvalidCastException)
+        {
+            _log.Debug("Could not look up the monitor: {Error}", ex.Message);
+        }
+        _indicators.Update(device, _config.ShowIndicator, _config.ShowRecordingBorder, recorder, session);
     }
 
     private void OnDisplayChanged(object? sender, EventArgs e) => _ui.Post(_ => UpdateIndicators(), null);
@@ -476,9 +509,11 @@ internal sealed class TrayApp : ApplicationContext
                 {
                     var path = _screenshots.SavePicture(game, picture);
                     _lastClip = path;
+                    var copied = false;
                     try
                     {
                         Clipboard.SetImage(picture);
+                        copied = true;
                     }
                     catch (System.Runtime.InteropServices.ExternalException ex)
                     {
@@ -487,7 +522,9 @@ internal sealed class TrayApp : ApplicationContext
                     if (_config.ConfirmationSound) _sound.Play();
                     _indicators.Flash();
                     _storage.Enforce();
-                    Notify(L("Screenshot saved", "Print salvo", "Captura guardada", "Скриншот сохранён и скопирован"), Path.GetFileName(path), ToolTipIcon.None);
+                    Notify(copied
+                        ? L("Screenshot saved", "Print salvo", "Captura guardada", "Скриншот сохранён и скопирован")
+                        : L("Screenshot saved", "Print salvo", "Captura guardada", "Скриншот сохранён"), Path.GetFileName(path), ToolTipIcon.None);
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
                 {
@@ -592,12 +629,13 @@ internal sealed class TrayApp : ApplicationContext
     {
         var state = _status.State switch
         {
-            WorkerState.Recording => L("Recording", "Gravando", "Grabando"),
-            WorkerState.Stopped => L("Not recording", "Sem gravar", "Sin grabar"),
-            WorkerState.Probing => L("Detecting encoder", "Detectando o encoder", "Detectando el encoder"),
-            WorkerState.WaitingForDesktop => L("Paused (screen locked)", "Pausado (tela bloqueada)", "Pausado (pantalla bloqueada)"),
-            WorkerState.Paused => L("Paused", "Pausado", "Pausado"),
-            _ => L("Starting", "Iniciando", "Iniciando"),
+            WorkerState.Recording => L("Recording", "Gravando", "Grabando", "Повтор пишется"),
+            WorkerState.Restarting => L("Restarting", "Reiniciando", "Reiniciando", "Перезапускаю запись"),
+            WorkerState.Stopped => L("Not recording", "Sem gravar", "Sin grabar", "Не записывается"),
+            WorkerState.Probing => L("Detecting encoder", "Detectando o encoder", "Detectando el encoder", "Подбираю кодировщик"),
+            WorkerState.WaitingForDesktop => L("Paused (screen locked)", "Pausado (tela bloqueada)", "Pausado (pantalla bloqueada)", "Жду: экран заблокирован"),
+            WorkerState.Paused => L("Paused", "Pausado", "Pausado", "Пауза"),
+            _ => L("Starting", "Iniciando", "Iniciando", "Запускаюсь"),
         };
         var audio = _status.AudioRoute is { } route ? L($" · audio: {route}", $" · áudio: {PortugueseRoute(route)}", $" · audio: {SpanishRoute(route)}") : "";
         // What the recorder does, not what the tray asked: a mute that didn't reach it shows as the live mic.
@@ -637,13 +675,14 @@ internal sealed class TrayApp : ApplicationContext
         var s = _status;
         var text = s.State switch
         {
+            WorkerState.Restarting => L("Ghostclip: restarting the recorder", "Ghostclip: reiniciando o gravador", "Ghostclip: reiniciando el grabador", "Ghostclip: перезапускаю запись"),
             WorkerState.Recording => L($"Ghostclip: recording ({s.Encoder}, {s.Fps:0} fps{(s.Audio ? ", audio" : "")})",
-                $"Ghostclip: gravando ({s.Encoder}, {s.Fps:0} fps{(s.Audio ? ", áudio" : "")})", $"Ghostclip: grabando ({s.Encoder}, {s.Fps:0} fps{(s.Audio ? ", audio" : "")})"),
-            WorkerState.Stopped => L("Ghostclip: not recording", "Ghostclip: sem gravar", "Ghostclip: sin grabar"),
-            WorkerState.Probing => L("Ghostclip: detecting the encoder", "Ghostclip: detectando o encoder", "Ghostclip: detectando el encoder"),
-            WorkerState.WaitingForDesktop => L("Ghostclip: paused while the screen is locked", "Ghostclip: pausado enquanto a tela está bloqueada", "Ghostclip: en pausa mientras la pantalla está bloqueada"),
-            WorkerState.Paused => L("Ghostclip: paused, not recording", "Ghostclip: pausado, sem gravar", "Ghostclip: en pausa, sin grabar"),
-            _ => L("Ghostclip: starting", "Ghostclip: iniciando", "Ghostclip: iniciando"),
+                $"Ghostclip: gravando ({s.Encoder}, {s.Fps:0} fps{(s.Audio ? ", áudio" : "")})", $"Ghostclip: grabando ({s.Encoder}, {s.Fps:0} fps{(s.Audio ? ", audio" : "")})", $"Ghostclip: повтор пишется ({s.Fps:0} кадр/с{(s.Audio ? ", звук" : "")})"),
+            WorkerState.Stopped => L("Ghostclip: not recording", "Ghostclip: sem gravar", "Ghostclip: sin grabar", "Ghostclip: не записывается"),
+            WorkerState.Probing => L("Ghostclip: detecting the encoder", "Ghostclip: detectando o encoder", "Ghostclip: detectando el encoder", "Ghostclip: подбираю кодировщик"),
+            WorkerState.WaitingForDesktop => L("Ghostclip: paused while the screen is locked", "Ghostclip: pausado enquanto a tela está bloqueada", "Ghostclip: en pausa mientras la pantalla está bloqueada", "Ghostclip: жду, экран заблокирован"),
+            WorkerState.Paused => L("Ghostclip: paused, not recording", "Ghostclip: pausado, sem gravar", "Ghostclip: en pausa, sin grabar", "Ghostclip: пауза"),
+            _ => L("Ghostclip: starting", "Ghostclip: iniciando", "Ghostclip: iniciando", "Ghostclip: запускаюсь"),
         };
         // NotifyIcon.Text is capped at 127 characters.
         _icon.Text = text.Length > 127 ? text[..127] : text;
@@ -662,7 +701,7 @@ internal sealed class TrayApp : ApplicationContext
         CheckPrivateAppNow();
         if (Paused)
         {
-            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado"), L("Recording is paused.", "A gravação está pausada.", "La grabación está en pausa."), ToolTipIcon.Warning);
+            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Повтор не сохранён"), L("Recording is paused.", "A gravação está pausada.", "La grabación está en pausa.", "Запись на паузе."), ToolTipIcon.Warning);
             return;
         }
         var game = CurrentGame();
@@ -678,7 +717,7 @@ internal sealed class TrayApp : ApplicationContext
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _log.Warning("Save failed: {Error}", ex.Message);
-            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado"), ex.Message, ToolTipIcon.Warning);
+            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Повтор не сохранён"), ex.Message, ToolTipIcon.Warning);
             return;
         }
         // The clip is safe from here on: confirm right away, the MP4 follows.
@@ -774,7 +813,7 @@ internal sealed class TrayApp : ApplicationContext
         CheckPrivateAppNow();
         if (Paused)
         {
-            Notify(L("Screenshot not saved", "Print não salvo", "Captura no guardada"), L("Recording is paused.", "A gravação está pausada.", "La grabación está en pausa."), ToolTipIcon.Warning);
+            Notify(L("Screenshot not saved", "Print não salvo", "Captura no guardada", "Скриншот не сохранён"), L("Recording is paused.", "A gravação está pausada.", "La grabación está en pausa.", "Запись на паузе."), ToolTipIcon.Warning);
             return;
         }
         var game = CurrentGame();
@@ -793,7 +832,7 @@ internal sealed class TrayApp : ApplicationContext
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _log.Warning("Screenshot failed: {Error}", ex.Message);
-            Notify(L("Screenshot not saved", "Print não salvo", "Captura no guardada"), ex.Message, ToolTipIcon.Warning);
+            Notify(L("Screenshot not saved", "Print não salvo", "Captura no guardada", "Скриншот не сохранён"), ex.Message, ToolTipIcon.Warning);
         }
     }
 
@@ -821,8 +860,8 @@ internal sealed class TrayApp : ApplicationContext
         // A session is the buffer kept: there must be a buffer being written.
         if (Paused || _status.State != WorkerState.Recording)
         {
-            Notify(L("Session not started", "Sessão não iniciada", "Sesión no iniciada"),
-                L("Ghostclip isn't recording right now.", "O Ghostclip não está gravando agora.", "Ghostclip no está grabando ahora."), ToolTipIcon.Warning);
+            Notify(L("Session not started", "Sessão não iniciada", "Sesión no iniciada", "Запись не началась"),
+                L("Ghostclip isn't recording right now.", "O Ghostclip não está gravando agora.", "Ghostclip no está grabando ahora.", "Сейчас экран не записывается, попробуй через несколько секунд."), ToolTipIcon.Warning);
             return;
         }
         StartSession(CurrentGame());
@@ -830,7 +869,16 @@ internal sealed class TrayApp : ApplicationContext
 
     private void StartSession(string game)
     {
-        _session.Start(game);
+        try
+        {
+            _session.Start(game);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Warning("Could not start the session: {Error}", ex.Message);
+            Notify(L("Session not started", "Sessão não iniciada", "Sesión no iniciada", "Запись не началась"), ex.Message, ToolTipIcon.Warning);
+            return;
+        }
         if (_config.ConfirmationSound) _sound.Play();
         var stop = _hotkeyLabels.TryGetValue(HotkeyAction.Session, out var s) ? s : L("the tray menu", "o menu da bandeja", "el menú de la bandeja");
         var mark = _hotkeyLabels.TryGetValue(HotkeyAction.SaveClip, out var c) ? c : L("the clip hotkey", "a hotkey de clipe", "la tecla de clip");
@@ -850,7 +898,7 @@ internal sealed class TrayApp : ApplicationContext
             // Stopped while the recorder was down: the parts before it are saved already.
             if (earlierParts == 0)
             {
-                Notify(L("Session not saved", "Sessão não salva", "Sesión no guardada"), L("Nothing was recorded.", "Nada foi gravado.", "No se grabó nada."), ToolTipIcon.Warning);
+                Notify(L("Session not saved", "Sessão não salva", "Sesión no guardada", "Запись не сохранена"), L("Nothing was recorded.", "Nada foi gravado.", "No se grabó nada.", "Ничего не записалось."), ToolTipIcon.Warning);
             }
             return;
         }
@@ -882,7 +930,7 @@ internal sealed class TrayApp : ApplicationContext
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
         {
             _log.Error("Remux failed: {Error}", ex.Message);
-            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado"), ex.Message, ToolTipIcon.Error);
+            Notify(L("Clip not saved", "Clipe não salvo", "Clip no guardado", "Повтор не сохранён"), ex.Message, ToolTipIcon.Error);
         }
     }
 
@@ -940,9 +988,10 @@ internal sealed class TrayApp : ApplicationContext
     {
         _welcomePending = false;
         var key = _hotkeyLabels.TryGetValue(HotkeyAction.SaveClip, out var label) ? label : L("the tray menu", "o menu da bandeja", "el menú de la bandeja");
-        Notify(L("Ghostclip is recording", "O Ghostclip está gravando", "Ghostclip está grabando"),
+        Notify(L("Ghostclip is recording", "O Ghostclip está gravando", "Ghostclip está grabando", "Повтор работает"),
             L($"Press {key} to save the last {_config.ClipSeconds} s. Double-click this icon for your clips and settings.",
-                $"Aperte {key} para salvar os últimos {_config.ClipSeconds} s. Dê dois cliques neste ícone para ver os clipes e as configurações.", $"Pulsa {key} para guardar los últimos {_config.ClipSeconds} s. Haz doble clic en este ícono para ver tus clips y la configuración."), ToolTipIcon.None);
+                $"Aperte {key} para salvar os últimos {_config.ClipSeconds} s. Dê dois cliques neste ícone para ver os clipes e as configurações.", $"Pulsa {key} para guardar los últimos {_config.ClipSeconds} s. Haz doble clic en este ícono para ver tus clips y la configuración.",
+                $"{key} сохранит последние {Length()}. Двойной щелчок по значку у часов - ролики и настройки."), ToolTipIcon.None);
     }
 
     // Saving says so when a clip doesn't fit, but by then the moment has happened: this says it before.
@@ -956,6 +1005,13 @@ internal sealed class TrayApp : ApplicationContext
                 var root = Path.GetPathRoot(Path.GetFullPath(folder));
                 if (string.IsNullOrEmpty(root)) continue;
                 var drive = new DriveInfo(root);
+                if (drive.IsReady && _session.Running && drive.AvailableFreeSpace < 2L * 1024 * 1024 * 1024)
+                {
+                    _log.Warning("Drive {Drive} is out of space: stopping the recording", root);
+                    StopSession();
+                    Notify(L("Recording stopped", "Gravação parada", "Grabación detenida", "Запись остановлена"),
+                        L($"Drive {root} has less than 2 GB free.", $"O disco {root} tem menos de 2 GB livres.", $"El disco {root} tiene menos de 2 GB libres.", $"На диске {root} осталось меньше 2 ГБ."), ToolTipIcon.Warning);
+                }
                 if (!drive.IsReady || !_lowDisk.ShouldWarn(root, drive.AvailableFreeSpace, threshold)) continue;
                 var gb = drive.AvailableFreeSpace / 1024.0 / 1024 / 1024;
                 _log.Warning("Drive {Drive} has {Gb:0.0} GB free", root, gb);
@@ -973,20 +1029,34 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
+    // Воркер пишет по-английски (его сообщения идут и в журнал): частые переводим здесь.
+    private static string Explain(string message)
+    {
+        if (message.Contains("No hardware encoder", StringComparison.Ordinal))
+        {
+            return L(message, message, message, "Видеокарта не отдаёт кодировщик. Пробую снова сам. Если не проходит - обнови драйвер видеокарты.");
+        }
+        if (message.Contains("FFmpeg was not found", StringComparison.Ordinal))
+        {
+            return L(message, message, message, "Не найден FFmpeg (движок записи). Пробую снова. Запусти install.bat ещё раз.");
+        }
+        return message;
+    }
+
     private void OnWorkerError(string message, bool fatal)
     {
         if (fatal)
         {
             _problem = message;
             PublishStatus(_status);
-            Notify(L("Ghostclip is not recording", "O Ghostclip não está gravando", "Ghostclip no está grabando"), message, ToolTipIcon.Error);
+            Notify(L("Ghostclip is not recording", "O Ghostclip não está gravando", "Ghostclip no está grabando", "Экран не записывается"), Explain(message), ToolTipIcon.Error);
             return;
         }
         // Restarts can come in bursts (monitor unplugged): one balloon a minute.
         if (DateTime.UtcNow - _lastWarningUtc < TimeSpan.FromMinutes(1)) return;
         _lastWarningUtc = DateTime.UtcNow;
-        Notify(L("Recording interrupted", "Gravação interrompida", "Grabación interrumpida"),
-            L("Ghostclip is restarting the recorder. The buffer is kept.", "O Ghostclip está reiniciando o gravador. O buffer foi mantido.", "Ghostclip está reiniciando el grabador. El búfer se conservó."), ToolTipIcon.Warning);
+        Notify(L("Recording interrupted", "Gravação interrompida", "Grabación interrumpida", "Запись сбоит"),
+            L("Ghostclip is restarting the recorder. The buffer is kept.", "O Ghostclip está reiniciando o gravador. O buffer foi mantido.", "Ghostclip está reiniciando el grabador. El búfer se conservó.", "Перезапускаю и пробую другой способ. Уже записанное сохранено."), ToolTipIcon.Warning);
     }
 
     // The worker restarts recording only when the capture settings changed (GhostclipConfig.SameCaptureAs).
@@ -1190,6 +1260,7 @@ internal sealed class TrayApp : ApplicationContext
         _hotkey.Dispose();
         _foregroundTimer.Dispose();
         _diskTimer.Dispose();
+        _hotkeyRetry.Dispose();
         _updateTimer.Dispose();
         foreach (var (request, wait) in _commands)
         {

@@ -74,9 +74,27 @@ internal sealed class RegionShot : Form
             form.Dispose();
             done(result);
         };
-        form.Show();
-        form.Activate();
-        SetForegroundWindow(form.Handle);
+        try
+        {
+            form.Show();
+            // При разном масштабе мониторов Windows могла изменить размер окна при показе.
+            form.Bounds = desktop;
+            form.Activate();
+            SetForegroundWindow(form.Handle);
+        }
+        catch (System.ComponentModel.Win32Exception)
+        {
+            _open = false;
+            form.Dispose();
+            done(null);
+        }
+    }
+
+    // Затемнение и рамка выбора видны только человеку: в идущую запись они не попадают.
+    protected override void OnHandleCreated(EventArgs e)
+    {
+        base.OnHandleCreated(e);
+        SetWindowDisplayAffinity(Handle, 0x11);
     }
 
     protected override void OnKeyDown(KeyEventArgs e)
@@ -116,7 +134,10 @@ internal sealed class RegionShot : Form
         base.OnMouseUp(e);
         if (e.Button != MouseButtons.Left || !_mouseDown) return;
         _mouseDown = false;
-        var chosen = _dragging ? _selection : WindowAt(e.Location);
+        // Считаем по точке, где кнопку отпустили, а не по последнему движению мыши.
+        var chosen = _dragging
+            ? Rectangle.FromLTRB(Math.Min(e.X, _pressed.X), Math.Min(e.Y, _pressed.Y), Math.Max(e.X, _pressed.X), Math.Max(e.Y, _pressed.Y))
+            : WindowAt(e.Location);
         chosen.Intersect(new Rectangle(Point.Empty, _frozen.Size));
         if (chosen.Width > 1 && chosen.Height > 1) Result = _frozen.Clone(chosen, _frozen.PixelFormat);
         Close();
@@ -200,6 +221,7 @@ internal sealed class RegionShot : Form
     [DllImport("user32.dll")] private static extern uint GetWindowThreadProcessId(nint window, out uint process);
     [DllImport("user32.dll")] private static extern int GetWindowLong(nint window, int index);
     [DllImport("user32.dll")] private static extern bool SetForegroundWindow(nint window);
+    [DllImport("user32.dll")] private static extern bool SetWindowDisplayAffinity(nint window, uint affinity);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint window, int attribute, out int value, int size);
     [DllImport("dwmapi.dll")] private static extern int DwmGetWindowAttribute(nint window, int attribute, out Rect value, int size);
 }

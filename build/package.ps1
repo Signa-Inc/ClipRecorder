@@ -16,6 +16,8 @@ foreach ($project in 'Ghostclip.Host', 'Ghostclip.Worker') {
 # cmd.exe требует в .bat переводы строк Windows
 $bat = [IO.File]::ReadAllText("$root\installer\install.bat") -replace "`r`n", "`n" -replace "`n", "`r`n"
 [IO.File]::WriteAllText("$package\install.bat", $bat, (New-Object Text.UTF8Encoding($false)))
+$bat = [IO.File]::ReadAllText("$root\installer\report.bat") -replace "`r`n", "`n" -replace "`n", "`r`n"
+[IO.File]::WriteAllText("$package\report.bat", $bat, (New-Object Text.UTF8Encoding($false)))
 Copy-Item -LiteralPath "$root\LICENSE" "$package\LICENSE-Ghostclip.txt"
 
 Compress-Archive -Path "$package\*" -DestinationPath $zip -Force
