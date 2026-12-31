@@ -24,6 +24,18 @@ internal class HiddenFromCaptureWindow : Form
     [DllImport("user32.dll")]
     private static extern bool SetLayeredWindowAttributes(nint window, uint colorKey, byte alpha, uint flags);
 
+    [DllImport("user32.dll")]
+    private static extern bool SetWindowPos(nint window, nint after, int x, int y, int width, int height, uint flags);
+
+    /// <summary>Снова поставить окно поверх остальных, не забирая фокус. Игра в окне без рамки сама бывает
+    /// "поверх всех" и накрывает значок, когда её активируют.</summary>
+    public void Raise()
+    {
+        const nint HWND_TOPMOST = -1;
+        const uint SWP_NOSIZE = 0x1, SWP_NOMOVE = 0x2, SWP_NOACTIVATE = 0x10, SWP_NOOWNERZORDER = 0x200;
+        if (IsHandleCreated && Visible) SetWindowPos(Handle, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER);
+    }
+
     public HiddenFromCaptureWindow()
     {
         FormBorderStyle = FormBorderStyle.None;
@@ -64,6 +76,7 @@ internal class HiddenFromCaptureWindow : Form
         if (!Visible) Show();
         // Размер после Show: маленькие окна Windows иначе может растянуть до минимума.
         Bounds = bounds;
+        Raise();
     }
 }
 
@@ -93,6 +106,11 @@ internal sealed class ScreenBorder : IDisposable
         foreach (var side in _sides) side.Hide();
     }
 
+    public void Raise()
+    {
+        foreach (var side in _sides) side.Raise();
+    }
+
     public void Dispose()
     {
         foreach (var side in _sides) side.Dispose();
@@ -100,15 +118,18 @@ internal sealed class ScreenBorder : IDisposable
 }
 
 /// <summary>
-/// Значок справа снизу: маленький квадрат с рисунком без подписи (стрелка по кругу - повтор
-/// включён, красный кружок - идёт запись). Для коротких сообщений растягивается под текст.
+/// Значок справа снизу: маленькие рисунки без подписи (стрелка по кругу - повтор включён,
+/// красный кружок - идёт запись, микрофон - пишется он или нет). Для коротких сообщений
+/// растягивается под текст.
 /// </summary>
 internal sealed class Badge : HiddenFromCaptureWindow
 {
-    private const int IconSide = 36;
+    private const int IconSide = 26;
     private string? _message;
+    private bool _replay;
     private bool _record;
-    private readonly Font _font = new("Segoe UI", 10f, FontStyle.Bold);
+    private bool _microphone;
+    private readonly Font _font = new("Segoe UI", 9f, FontStyle.Bold);
 
     public Badge()
     {
@@ -116,13 +137,14 @@ internal sealed class Badge : HiddenFromCaptureWindow
         Opacity = 0.85;
     }
 
-    /// <summary>Значок повтора, а во время записи рядом ещё и значок записи.</summary>
-    public void ShowIcons(Rectangle workArea, float scale, bool record)
+    /// <summary>По порядку: повтор, запись (только пока она идёт), микрофон (всегда, включён он или нет).</summary>
+    public void ShowIcons(Rectangle workArea, float scale, bool replay, bool record, bool microphone)
     {
         _message = null;
-        _record = record;
+        (_replay, _record, _microphone) = (replay, record, microphone);
         var side = (int)(IconSide * scale);
-        Place(workArea, scale, record ? side * 2 : side, side);
+        var count = (replay ? 1 : 0) + (record ? 1 : 0) + 1;
+        Place(workArea, scale, side * count, side);
     }
 
     /// <summary>Короткое сообщение с синей точкой.</summary>
@@ -136,7 +158,7 @@ internal sealed class Badge : HiddenFromCaptureWindow
 
     private void Place(Rectangle workArea, float scale, int width, int height)
     {
-        var margin = (int)(14 * scale);
+        var margin = (int)(10 * scale);
         ShowAt(new Rectangle(workArea.Right - width - margin, workArea.Bottom - height - margin, width, height));
         using var path = Rounded(new Rectangle(0, 0, width, height), Math.Max(3, height / 5));
         Region = new Region(path);
@@ -157,8 +179,43 @@ internal sealed class Badge : HiddenFromCaptureWindow
             TextRenderer.DrawText(g, _message, _font, area, Color.White, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             return;
         }
-        DrawReplay(g, new PointF(Height / 2f, Height / 2f), Height);
-        if (_record) DrawRecord(g, new PointF(Height * 1.5f, Height / 2f), Height);
+        var center = new PointF(Height / 2f, Height / 2f);
+        if (_replay)
+        {
+            DrawReplay(g, center, Height);
+            center.X += Height;
+        }
+        if (_record)
+        {
+            DrawRecord(g, center, Height);
+            center.X += Height;
+        }
+        DrawMicrophone(g, center, Height, _microphone);
+    }
+
+    // Микрофон: белый, когда его слышно в записи; серый и перечёркнутый красным, когда нет.
+    private static void DrawMicrophone(Graphics g, PointF c, float side, bool on)
+    {
+        var color = on ? Color.White : Color.FromArgb(150, 150, 155);
+        using var brush = new SolidBrush(color);
+        using var pen = new Pen(color, side * 0.075f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        var w = side * 0.22f;
+        var head = new RectangleF(c.X - w / 2, c.Y - side * 0.31f, w, side * 0.4f);
+        using (var capsule = new GraphicsPath())
+        {
+            capsule.AddArc(head.Left, head.Top, w, w, 180, 180);
+            capsule.AddArc(head.Left, head.Bottom - w, w, w, 0, 180);
+            capsule.CloseFigure();
+            g.FillPath(brush, capsule);
+        }
+        var r = side * 0.2f;
+        g.DrawArc(pen, c.X - r, c.Y - r - side * 0.03f, r * 2, r * 2, 0, 180);
+        g.DrawLine(pen, c.X, c.Y + r - side * 0.03f, c.X, c.Y + side * 0.29f);
+        g.DrawLine(pen, c.X - side * 0.11f, c.Y + side * 0.29f, c.X + side * 0.11f, c.Y + side * 0.29f);
+        if (on) return;
+        using var slash = new Pen(Color.FromArgb(255, 59, 48), side * 0.095f) { StartCap = LineCap.Round, EndCap = LineCap.Round };
+        var k = side * 0.3f;
+        g.DrawLine(slash, c.X - k, c.Y - k, c.X + k, c.Y + k);
     }
 
     // Стрелка по кругу с треугольником "играть" внутри.
@@ -207,8 +264,8 @@ internal sealed class Badge : HiddenFromCaptureWindow
 
 /// <summary>
 /// Что сейчас показывать на экране:
-/// идёт запись - красная рамка и два значка (повтор и запись);
-/// работает только повтор - один маленький значок;
+/// идёт запись - красная рамка и значки повтора, записи и микрофона;
+/// работает только повтор - значки повтора и микрофона;
 /// скриншот - короткая белая вспышка рамки;
 /// короткое сообщение ("Повтор сохранён") - пару секунд вместо значка.
 /// </summary>
@@ -221,6 +278,8 @@ internal sealed class Indicators : IDisposable
     private readonly Badge _badge = new();
     private readonly System.Windows.Forms.Timer _flashTimer = new() { Interval = 300 };
     private readonly System.Windows.Forms.Timer _noticeTimer = new() { Interval = 2500 };
+    // Пока что-то показано, раз в полсекунды возвращаем это поверх игры.
+    private readonly System.Windows.Forms.Timer _raiseTimer = new() { Interval = 500 };
     private readonly Stopwatch _clock = new();
 
     private Screen _screen = Screen.PrimaryScreen!;
@@ -228,6 +287,7 @@ internal sealed class Indicators : IDisposable
     private bool _showBorder;
     private bool _buffering;
     private bool _recording;
+    private bool _microphone;
     private string? _notice;
 
     public Indicators()
@@ -243,11 +303,18 @@ internal sealed class Indicators : IDisposable
             _notice = null;
             Draw();
         };
+        _raiseTimer.Tick += (_, _) =>
+        {
+            _recordBorder.Raise();
+            _badge.Raise();
+        };
     }
 
     /// <param name="deviceName">Имя записываемого монитора (\\.\DISPLAY1), null - главный.</param>
-    public void Update(string? deviceName, bool showBadge, bool showBorder, bool buffering, bool recording)
+    /// <param name="microphone">Слышно ли сейчас микрофон в записи.</param>
+    public void Update(string? deviceName, bool showBadge, bool showBorder, bool buffering, bool recording, bool microphone)
     {
+        _microphone = microphone;
         _screen = Screen.AllScreens.FirstOrDefault(s => s.DeviceName == deviceName) ?? Screen.PrimaryScreen!;
         (_showBadge, _showBorder, _buffering, _recording) = (showBadge, showBorder, buffering, recording);
         Draw();
@@ -284,14 +351,17 @@ internal sealed class Indicators : IDisposable
 
         if (!_showBadge) _badge.Hide();
         else if (_notice is not null) _badge.ShowMessage(_screen.WorkingArea, Scale(), _notice);
-        else if (_recording || _buffering) _badge.ShowIcons(_screen.WorkingArea, Scale(), _recording);
+        else if (_recording || _buffering) _badge.ShowIcons(_screen.WorkingArea, Scale(), _buffering, _recording, _microphone);
         else _badge.Hide();
+
+        _raiseTimer.Enabled = _badge.Visible || (_recording && _showBorder);
     }
 
     public void Dispose()
     {
         _flashTimer.Dispose();
         _noticeTimer.Dispose();
+        _raiseTimer.Dispose();
         _recordBorder.Dispose();
         _flashBorder.Dispose();
         _badge.Dispose();

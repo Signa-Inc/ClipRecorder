@@ -494,7 +494,11 @@ internal sealed class TrayApp : ApplicationContext
         {
             _log.Debug("Could not look up the monitor: {Error}", ex.Message);
         }
-        _indicators.Update(device, _config.ShowIndicator, _config.ShowRecordingBorder, recorder, session);
+        // Звук пишет именно рекордер: без микрофона в настройках или без самого устройства дорожки нет.
+        // Клавиша и профиль игры глушат её сразу, не дожидаясь следующего отчёта рекордера.
+        var microphone = (_status.Microphone || _status.MicrophoneMuted)
+            && !_config.MicrophoneMutedFor(_gamePid != 0 ? _game : null, _micMuted);
+        _indicators.Update(device, _config.ShowIndicator, _config.ShowRecordingBorder, recorder, session, microphone);
     }
 
     private void OnDisplayChanged(object? sender, EventArgs e) => _ui.Post(_ => UpdateIndicators(), null);
