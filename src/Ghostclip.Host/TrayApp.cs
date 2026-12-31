@@ -17,6 +17,12 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ToolStripMenuItem _saveItem;
     private readonly ToolStripMenuItem _shortClipItem;
     private readonly ToolStripMenuItem _screenshotItem;
+    private readonly ToolStripMenuItem _regionItem;
+    private readonly Indicators _indicators = new();
+    private static readonly int[] ReplayLengths = [60, 180, 300, 600];
+    private readonly ToolStripMenuItem _lengthItem = new();
+    private readonly ToolStripMenuItem _badgeItem = new();
+    private readonly ToolStripMenuItem _borderItem = new();
     private readonly ToolStripMenuItem _sessionItem;
     private readonly ToolStripMenuItem _micItem;
     private readonly ToolStripMenuItem _pauseItem;
@@ -92,6 +98,7 @@ internal sealed class TrayApp : ApplicationContext
         _saveItem = new ToolStripMenuItem("", null, (_, _) => SaveClip()) { Font = new Font(SystemFonts.MenuFont!, FontStyle.Bold) };
         _shortClipItem = new ToolStripMenuItem("", null, (_, _) => SaveClip(_config.ShortClipSeconds));
         _screenshotItem = new ToolStripMenuItem("", null, (_, _) => TakeScreenshot());
+        _regionItem = new ToolStripMenuItem("", null, (_, _) => TakeRegionScreenshot());
         _sessionItem = new ToolStripMenuItem("", null, (_, _) => ToggleSession());
         _micItem = new ToolStripMenuItem("", null, (_, _) => ToggleMicrophone());
         _pauseItem = new ToolStripMenuItem("", null, (_, _) => TogglePause());
@@ -110,6 +117,7 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add(_saveItem);
         menu.Items.Add(_shortClipItem);
         menu.Items.Add(_screenshotItem);
+        menu.Items.Add(_regionItem);
         menu.Items.Add(_sessionItem);
         menu.Items.Add(_micItem);
         menu.Items.Add(_pauseItem);
@@ -118,6 +126,16 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add(_libraryItem);
         menu.Items.Add(_clipsFolderItem);
         menu.Items.Add(new ToolStripSeparator());
+        // Самое нужное меняется прямо в меню; всё остальное - в окне настроек.
+        foreach (var seconds in ReplayLengths)
+        {
+            _lengthItem.DropDownItems.Add(new ToolStripMenuItem("", null, (_, _) => ChangeConfig(c => c with { ClipSeconds = seconds })) { Tag = seconds });
+        }
+        _badgeItem.Click += (_, _) => ChangeConfig(c => c with { ShowIndicator = !c.ShowIndicator });
+        _borderItem.Click += (_, _) => ChangeConfig(c => c with { ShowRecordingBorder = !c.ShowRecordingBorder });
+        menu.Items.Add(_lengthItem);
+        menu.Items.Add(_badgeItem);
+        menu.Items.Add(_borderItem);
         menu.Items.Add(_settingsItem);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(_logsItem);
@@ -151,6 +169,8 @@ internal sealed class TrayApp : ApplicationContext
             _ = Task.Run(_updates.CheckAsync);
         };
         if (_updates.IsInstalled) _updateTimer.Start();
+        // Монитор включили, отключили или сменили разрешение: переставить рамку и значок.
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         ApplyAutostart();
         _worker = new WorkerSupervisor(Log.ForContext<WorkerSupervisor>());
         _worker.StatusChanged += s => _ui.Post(_ => OnStatus(s), null);
@@ -166,6 +186,7 @@ internal sealed class TrayApp : ApplicationContext
                 case HotkeyAction.ShortClip: SaveClip(_config.ShortClipSeconds); break;
                 case HotkeyAction.Pause: TogglePause(); break;
                 case HotkeyAction.Bookmark: MarkSession(); break;
+                case HotkeyAction.RegionScreenshot: TakeRegionScreenshot(); break;
             }
         };
         // An exit request set before this instance existed (by the installer's hook,
@@ -303,6 +324,7 @@ internal sealed class TrayApp : ApplicationContext
             case TrayCommand.Pause: TogglePause(); break;
             case TrayCommand.Bookmark: MarkSession(); break;
             case TrayCommand.CopyLast: CopyLastClip(); break;
+            case TrayCommand.RegionScreenshot: TakeRegionScreenshot(); break;
         }
     }
 
@@ -339,8 +361,9 @@ internal sealed class TrayApp : ApplicationContext
         if (action == HotkeyAction.ShortClip && !_config.HasShortClipHotkey) return;
         if (action == HotkeyAction.Pause && !_config.HasPauseHotkey) return;
         if (action == HotkeyAction.Bookmark && !_config.HasBookmarkHotkey) return;
+        if (action == HotkeyAction.RegionScreenshot && _config.RegionScreenshotHotkey.Length == 0) return;
         var gesture = _config.Hotkeys[(int)action];
-        var old = previous?.Hotkeys[(int)action];
+        var old = previous?.Hotkeys.ElementAtOrDefault((int)action);
         if (_hotkey.TryRegister(action, gesture, out var error))
         {
             _hotkeyLabels[action] = KeyLabels.Describe(gesture);
@@ -366,29 +389,113 @@ internal sealed class TrayApp : ApplicationContext
     // Every text the tray shows; again whenever the language changes, and every second of a session.
     private void ApplyTexts()
     {
-        _saveItem.Text = WithHotkey(HotkeyAction.SaveClip, L("Save clip", "Salvar clipe", "Guardar clip"));
+        _saveItem.Text = WithHotkey(HotkeyAction.SaveClip, L("Save clip", "Salvar clipe", "Guardar clip", $"Сохранить последние {Length()}"));
         _shortClipItem.Text = WithHotkey(HotkeyAction.ShortClip, L($"Save last {_config.ShortClipSeconds} s", $"Salvar últimos {_config.ShortClipSeconds} s", $"Guardar últimos {_config.ShortClipSeconds} s"));
         _shortClipItem.Visible = _config.HasShortClipHotkey;
-        _screenshotItem.Text = WithHotkey(HotkeyAction.Screenshot, L("Take screenshot", "Tirar print", "Hacer captura"));
+        _screenshotItem.Text = WithHotkey(HotkeyAction.Screenshot, L("Take screenshot", "Tirar print", "Hacer captura", "Скриншот всего экрана"));
+        _regionItem.Text = WithHotkey(HotkeyAction.RegionScreenshot, L("Screenshot of a window or area", "Print de janela ou área", "Captura de ventana o zona", "Скриншот окна или области"));
         _sessionItem.Text = _session.Running
-            ? WithHotkey(HotkeyAction.Session, L($"Stop session recording · {Clock(_session.Elapsed)}", $"Parar gravação da sessão · {Clock(_session.Elapsed)}", $"Detener grabación de la sesión · {Clock(_session.Elapsed)}"))
-            : WithHotkey(HotkeyAction.Session, L("Record session", "Gravar sessão", "Grabar sesión"));
+            ? WithHotkey(HotkeyAction.Session, L($"Stop session recording · {Clock(_session.Elapsed)}", $"Parar gravação da sessão · {Clock(_session.Elapsed)}", $"Detener grabación de la sesión · {Clock(_session.Elapsed)}", $"Остановить запись · {Clock(_session.Elapsed)}"))
+            : WithHotkey(HotkeyAction.Session, L("Record session", "Gravar sessão", "Grabar sesión", "Начать запись"));
         _micItem.Text = _micMuted
             ? WithHotkey(HotkeyAction.MicMute, L("Unmute microphone", "Desmutar microfone", "Activar micrófono"))
             : WithHotkey(HotkeyAction.MicMute, L("Mute microphone", "Mutar microfone", "Silenciar micrófono"));
         _micItem.Enabled = _config.Microphone;
         _pauseItem.Text = _paused
-            ? WithHotkey(HotkeyAction.Pause, L("Resume recording", "Retomar gravação", "Reanudar grabación"))
-            : WithHotkey(HotkeyAction.Pause, L("Pause recording", "Pausar gravação", "Pausar grabación"));
+            ? WithHotkey(HotkeyAction.Pause, L("Resume recording", "Retomar gravação", "Reanudar grabación", "Продолжить запись"))
+            : WithHotkey(HotkeyAction.Pause, L("Pause recording", "Pausar gravação", "Pausar grabación", "Пауза (стереть повтор)"));
         _updateItem.Text = L($"Restart to update to {_updateVersion}", $"Reiniciar para atualizar para {_updateVersion}", $"Reiniciar para actualizar a {_updateVersion}");
-        _copyLastItem.Text = L("Copy last clip", "Copiar último clipe", "Copiar último clip");
-        _libraryItem.Text = L("Open library", "Abrir biblioteca", "Abrir biblioteca");
-        _clipsFolderItem.Text = L("Open clips folder", "Abrir pasta de clipes", "Abrir carpeta de clips");
-        _settingsItem.Text = L("Settings...", "Configurações...", "Configuración...");
-        _logsItem.Text = L("Open logs folder", "Abrir pasta de logs", "Abrir carpeta de registros");
-        _exitItem.Text = L("Exit", "Sair", "Salir");
+        _copyLastItem.Text = L("Copy last clip", "Copiar último clipe", "Copiar último clip", "Скопировать последний клип");
+        _libraryItem.Text = L("Open library", "Abrir biblioteca", "Abrir biblioteca", "Открыть галерею");
+        _clipsFolderItem.Text = L("Open clips folder", "Abrir pasta de clipes", "Abrir carpeta de clips", "Открыть папку с записями");
+        _settingsItem.Text = L("Settings...", "Configurações...", "Configuración...", "Настройки...");
+        _logsItem.Text = L("Open logs folder", "Abrir pasta de logs", "Abrir carpeta de registros", "Открыть папку логов");
+        _exitItem.Text = L("Exit", "Sair", "Salir", "Выход");
         UpdateIconText();
         UpdateStatusItem();
+        _lengthItem.Text = L("Replay length", "Duração do replay", "Duración de la repetición", $"Длина повтора: {Length(_config.ClipSeconds)}");
+        foreach (ToolStripMenuItem item in _lengthItem.DropDownItems)
+        {
+            item.Text = Length((int)item.Tag!);
+            item.Checked = _config.ClipSeconds == (int)item.Tag!;
+        }
+        _badgeItem.Text = L("Corner badge", "Ícone no canto", "Icono en la esquina", "Значок в углу экрана");
+        _badgeItem.Checked = _config.ShowIndicator;
+        _borderItem.Text = L("Recording border", "Borda ao gravar", "Borde al grabar", "Рамка при записи и скриншоте");
+        _borderItem.Checked = _config.ShowRecordingBorder;
+        UpdateIndicators();
+    }
+
+    // Пишем в config.json: программа сама заметит изменение файла и применит его.
+    private void ChangeConfig(Func<GhostclipConfig, GhostclipConfig> change)
+    {
+        try
+        {
+            ConfigStore.Save(_paths.ConfigFile, change(_config).Normalize());
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _log.Warning("Could not save the settings: {Error}", ex.Message);
+        }
+    }
+
+    private static string Length(int seconds) => seconds >= 60 && seconds % 60 == 0 ? L($"{seconds / 60} min", $"{seconds / 60} min", $"{seconds / 60} min", $"{seconds / 60} мин") : L($"{seconds} s", $"{seconds} s", $"{seconds} s", $"{seconds} с");
+
+    private string Length() => Length(_config.ClipSecondsFor(_gamePid != 0 ? _game : null));
+
+    // Рамка и значок: человек их видит, а в видео и на скриншотах их нет.
+    private void UpdateIndicators()
+    {
+        if (_shuttingDown) return;
+        var recorder = !Paused && _status.State == WorkerState.Recording;
+        var session = recorder && _session.Running;
+        _indicators.Update(Ghostclip.Native.Displays.Handle(_config.Monitor).Device,
+            _config.ShowIndicator, _config.ShowRecordingBorder, recorder, session,
+            L($"REC {Clock(_session.Elapsed)}", $"REC {Clock(_session.Elapsed)}", $"REC {Clock(_session.Elapsed)}", $"Запись {Clock(_session.Elapsed)}"),
+            L($"Replay {Length()}", $"Replay {Length()}", $"Replay {Length()}", $"Повтор {Length()}"));
+    }
+
+    private void OnDisplayChanged(object? sender, EventArgs e) => _ui.Post(_ => UpdateIndicators(), null);
+
+    // Окно или область: сначала выбор на замороженной картинке, потом файл и буфер обмена.
+    private void TakeRegionScreenshot()
+    {
+        CheckPrivateAppNow();
+        if (Paused)
+        {
+            Notify(L("Screenshot not saved", "Print não salvo", "Captura no guardada", "Скриншот не сохранён"), L("Recording is paused.", "A gravação está pausada.", "La grabación está en pausa.", "Запись на паузе."), ToolTipIcon.Warning);
+            return;
+        }
+        var game = CurrentGame();
+        RegionShot.Start(picture =>
+        {
+            if (picture is null || _shuttingDown) return;
+            using (picture)
+            {
+                try
+                {
+                    var path = _screenshots.SavePicture(game, picture);
+                    _lastClip = path;
+                    try
+                    {
+                        Clipboard.SetImage(picture);
+                    }
+                    catch (System.Runtime.InteropServices.ExternalException ex)
+                    {
+                        _log.Warning("Could not copy the picture: {Error}", ex.Message);
+                    }
+                    if (_config.ConfirmationSound) _sound.Play();
+                    _indicators.Flash();
+                    _storage.Enforce();
+                    Notify(L("Screenshot saved", "Print salvo", "Captura guardada", "Скриншот сохранён и скопирован"), Path.GetFileName(path), ToolTipIcon.None);
+                }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Runtime.InteropServices.ExternalException)
+                {
+                    _log.Warning("Screenshot failed: {Error}", ex.Message);
+                    Notify(L("Screenshot not saved", "Print não salvo", "Captura no guardada", "Скриншот не сохранён"), ex.Message, ToolTipIcon.Warning);
+                }
+            }
+        });
     }
 
     // Game-only audio follows the game, not whatever is in front: alt-tabbing to
@@ -396,7 +503,6 @@ internal sealed class TrayApp : ApplicationContext
     // as the game when it runs fullscreen or borderless, or has a profile.
     private void ApplyAutostart()
     {
-        if (!_updates.IsInstalled) return;
         try
         {
             Autostart.Apply(_config.StartWithWindows, Environment.ProcessPath!);
@@ -577,6 +683,8 @@ internal sealed class TrayApp : ApplicationContext
         }
         // The clip is safe from here on: confirm right away, the MP4 follows.
         if (_config.ConfirmationSound) _sound.Play();
+        // Длинный повтор склеивается десятки секунд: сразу видно, что клавиша принята.
+        if (_config.ShowIndicator) _indicators.Notice(L("Saving the clip...", "Salvando o clipe...", "Guardando el clip...", "Сохраняю повтор…"));
         _finishing = Task.WhenAll(_finishing, FinishAsync(snapshot, copy: true));
     }
 
@@ -670,6 +778,7 @@ internal sealed class TrayApp : ApplicationContext
             return;
         }
         var game = CurrentGame();
+        _indicators.Flash();
         try
         {
             var path = await _screenshots.TakeAsync(game).ConfigureAwait(true);
@@ -677,7 +786,7 @@ internal sealed class TrayApp : ApplicationContext
             _lastClip = path;
             _storage.Enforce();
             var copied = CopyIfAsked(path);
-            Notify(L("Screenshot saved", "Print salvo", "Captura guardada"), copied
+            Notify(L("Screenshot saved", "Print salvo", "Captura guardada", "Скриншот сохранён"), copied
                 ? L($"{game}. Copied: paste it in Discord.", $"{game}. Copiado: cole no Discord.", $"{game}. Copiada: pégala en Discord.")
                 : L($"{game}. Click to open it.", $"{game}. Clique para abrir.", $"{game}. Haz clic para abrirla."), ToolTipIcon.None);
         }
@@ -725,7 +834,7 @@ internal sealed class TrayApp : ApplicationContext
         if (_config.ConfirmationSound) _sound.Play();
         var stop = _hotkeyLabels.TryGetValue(HotkeyAction.Session, out var s) ? s : L("the tray menu", "o menu da bandeja", "el menú de la bandeja");
         var mark = _hotkeyLabels.TryGetValue(HotkeyAction.SaveClip, out var c) ? c : L("the clip hotkey", "a hotkey de clipe", "la tecla de clip");
-        Notify(L("Recording the session", "Gravando a sessão", "Grabando la sesión"),
+        Notify(L("Recording the session", "Gravando a sessão", "Grabando la sesión", "Запись началась"),
             L($"{_session.Game}. {mark} saves a clip and adds a bookmark; {stop} stops.",
                 $"{_session.Game}. {mark} salva um clipe e marca o momento; {stop} para.", $"{_session.Game}. {mark} guarda un clip y añade un marcador; {stop} detiene."), ToolTipIcon.None);
         ApplyTexts();
@@ -760,13 +869,13 @@ internal sealed class TrayApp : ApplicationContext
             _storage.Enforce();
             if (session)
             {
-                Notify(L("Session saved", "Sessão salva", "Sesión guardada"),
+                Notify(L("Session saved", "Sessão salva", "Sesión guardada", "Запись сохранена"),
                     L($"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} bookmarks. Click to open it.",
                         $"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} marcadores. Clique para abrir.", $"{snapshot.Game}: {Clock(TimeSpan.FromSeconds(snapshot.Seconds))}, {snapshot.Bookmarks?.Count ?? 0} marcadores. Haz clic para abrirla."), ToolTipIcon.None);
                 return;
             }
             var copied = copy && CopyIfAsked(path);
-            Notify(L("Clip saved", "Clipe salvo", "Clip guardado"), copied
+            Notify(L("Clip saved", "Clipe salvo", "Clip guardado", "Повтор сохранён"), copied
                 ? L($"{snapshot.Game}: {snapshot.Seconds:0} s. Copied: paste it in Discord.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Copiado: cole no Discord.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Copiado: pégalo en Discord.")
                 : L($"{snapshot.Game}: {snapshot.Seconds:0} s. Click to open it.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Clique para abrir.", $"{snapshot.Game}: {snapshot.Seconds:0} s. Haz clic para abrirlo."), ToolTipIcon.None);
         }
@@ -822,6 +931,7 @@ internal sealed class TrayApp : ApplicationContext
         UpdateIconText();
         UpdateStatusItem();
         PublishStatus(status);
+        UpdateIndicators();
     }
 
     // After a new install all there is to see is an icon in the tray. Said once recording has really started: if it
@@ -1009,7 +1119,9 @@ internal sealed class TrayApp : ApplicationContext
 
     private void Notify(string title, string text, ToolTipIcon icon)
     {
-        if (!_shuttingDown) _icon.ShowBalloonTip(4000, title, text, icon);
+        if (_shuttingDown) return;
+        if (icon == ToolTipIcon.None && _config.ShowIndicator) _indicators.Notice(title);
+        else _icon.ShowBalloonTip(4000, title, text, icon);
     }
 
     // The library is its own process: nothing of it stays in the tray once its window closes.
@@ -1070,6 +1182,8 @@ internal sealed class TrayApp : ApplicationContext
         _shuttingDown = true;
         Microsoft.Win32.SystemEvents.SessionEnded -= OnSessionEnded;
         _icon.Visible = false;
+        Microsoft.Win32.SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
+        _indicators.Dispose();
         // A session left in Pending is finished into an MP4 on the next start, like any interrupted save.
         _session.Stop();
         _session.Dispose();

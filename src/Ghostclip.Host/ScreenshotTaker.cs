@@ -27,6 +27,16 @@ internal sealed class ScreenshotTaker(Func<GhostclipConfig> config, ILogger log)
         }
     }
 
+    /// <summary>Saves an already taken picture (a window or an area) next to the other screenshots, as PNG.</summary>
+    public string SavePicture(string game, Bitmap picture)
+    {
+        var output = ClipNaming.BuildPath(config().ResolvedClipsFolder, game, DateTime.Now, File.Exists, ".png");
+        Directory.CreateDirectory(Path.GetDirectoryName(output)!);
+        picture.Save(output, System.Drawing.Imaging.ImageFormat.Png);
+        log.Information("Screenshot saved: {Path}", output);
+        return output;
+    }
+
     private async Task<string> TakeOneAsync(string game, CancellationToken ct)
     {
         var cfg = config();

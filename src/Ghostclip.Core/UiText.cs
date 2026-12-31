@@ -14,7 +14,19 @@ public static class UiText
     /// <summary>"en", "pt" or "es": what the library page is told to show.</summary>
     public static string Code => _code;
 
-    public static void Use(UiLanguage language) => _code = Resolve(language, CultureInfo.CurrentUICulture);
+    public static void Use(UiLanguage language)
+    {
+        _code = Resolve(language, CultureInfo.CurrentUICulture);
+        _russian = language == UiLanguage.Auto && IsRussianWindows();
+    }
+
+    // Russian is only for the texts that carry it (tray menu and badge); the library stays in English.
+    private static volatile bool _russian = IsRussianWindows();
+
+    private static bool IsRussianWindows() =>
+        CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ru" || CultureInfo.CurrentCulture.TwoLetterISOLanguageName == "ru";
+
+    public static string L(string en, string pt, string es, string ru) => _russian ? ru : L(en, pt, es);
 
     public static string Resolve(UiLanguage language, CultureInfo windows) => language switch
     {

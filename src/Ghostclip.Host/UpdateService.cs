@@ -21,7 +21,8 @@ internal sealed class UpdateService(ILogger log)
     private UpdateInfo? _ready;
 
     /// <summary>False when running from a build folder instead of an installation: nothing to update.</summary>
-    public bool IsInstalled => _manager.IsInstalled;
+    // Своя сборка не обновляется из чужого репозитория: обновление стёрло бы наши доработки.
+    public bool IsInstalled => false;
 
     public string? CurrentVersion => _manager.CurrentVersion?.ToString();
 
@@ -30,7 +31,7 @@ internal sealed class UpdateService(ILogger log)
 
     public async Task CheckAsync()
     {
-        if (!_manager.IsInstalled || _ready is not null) return;
+        if (!IsInstalled || _ready is not null) return;
         try
         {
             var info = await _manager.CheckForUpdatesAsync().ConfigureAwait(false);

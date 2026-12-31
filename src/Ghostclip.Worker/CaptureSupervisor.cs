@@ -275,7 +275,20 @@ internal sealed class CaptureSupervisor : IAsyncDisposable
         }
         ApplyAudioRouting();
 
-        var start = SegmentRing.NextStartNumber(SegmentRing.Scan(BufferDir));
+        var previous = SegmentRing.Scan(BufferDir);
+        // Прошлый запуск мог оборваться (сбой, выключение): в последнем куске полкадра.
+        if (previous.Count > 0)
+        {
+            try
+            {
+                TsTail.CutUnfinishedFrame(previous[^1].Path);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                _log.Debug("Could not trim the last segment: {Error}", ex.Message);
+            }
+        }
+        var start = SegmentRing.NextStartNumber(previous);
         _runStart = start;
         _runId = string.Create(CultureInfo.InvariantCulture, $"{Environment.ProcessId}:{++_runs}");
         var args = FfmpegArgs.Record(settings, BufferDir, start, pipes, _config.AudioOffsetMs);

@@ -50,7 +50,12 @@ internal sealed class ClipSaver(GhostclipPaths paths, Func<GhostclipConfig> conf
         if (plan.Current is { } current)
         {
             var name = Path.GetFileName(current.Path);
-            if (CopyGrowing(current.Path, Path.Combine(dir, name))) names.Add(name);
+            if (CopyGrowing(current.Path, Path.Combine(dir, name)))
+            {
+                // Последний кадр мог скопироваться наполовину: убираем его.
+                TsTail.CutUnfinishedFrame(Path.Combine(dir, name));
+                names.Add(name);
+            }
         }
         if (names.Count == 0)
         {

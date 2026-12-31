@@ -95,6 +95,15 @@ public sealed record GhostclipConfig
     /// <summary>Saves a picture of the monitor being recorded.</summary>
     public string ScreenshotHotkey { get; set; } = "Alt+F11";
 
+    /// <summary>Picture of one window or of a dragged area. Empty takes no key.</summary>
+    public string RegionScreenshotHotkey { get; set; } = "";
+
+    /// <summary>The small badge at the bottom right. Recording and screenshots never show it.</summary>
+    public bool ShowIndicator { get; set; } = true;
+
+    /// <summary>A border around the screen while a recording runs, and a flash on a screenshot.</summary>
+    public bool ShowRecordingBorder { get; set; } = true;
+
     /// <summary>Starts and stops a session recording; while one runs, the clip hotkey also adds a bookmark.</summary>
     public string SessionHotkey { get; set; } = "Alt+F9";
 
@@ -237,7 +246,8 @@ public sealed record GhostclipConfig
         var shortClip = new[] { Hotkey, screenshot, session, mute }.Any(k => Same(k, ShortClipHotkey)) ? "" : ShortClipHotkey;
         var pause = new[] { Hotkey, screenshot, session, mute, shortClip }.Any(k => Same(k, PauseHotkey)) ? "" : PauseHotkey;
         var bookmark = new[] { Hotkey, screenshot, session, mute, shortClip, pause }.Any(k => Same(k, BookmarkHotkey)) ? "" : BookmarkHotkey;
-        return this with { BookmarkHotkey = bookmark, ScreenshotHotkey = screenshot, SessionHotkey = session, MicMuteHotkey = mute, ShortClipHotkey = shortClip, PauseHotkey = pause };
+        var region = new[] { Hotkey, screenshot, session, mute, shortClip, pause, bookmark }.Any(k => Same(k, RegionScreenshotHotkey)) ? "" : RegionScreenshotHotkey;
+        return this with { RegionScreenshotHotkey = region, BookmarkHotkey = bookmark, ScreenshotHotkey = screenshot, SessionHotkey = session, MicMuteHotkey = mute, ShortClipHotkey = shortClip, PauseHotkey = pause };
     }
 
     private GhostclipConfig Clamped() => this with
@@ -251,6 +261,7 @@ public sealed record GhostclipConfig
         ShortClipSeconds = Math.Clamp(ShortClipSeconds, 10, 600),
         PauseHotkey = string.IsNullOrWhiteSpace(PauseHotkey) || HotkeyRules.TakesCommonShortcut(PauseHotkey) ? "" : PauseHotkey.Trim(),
         BookmarkHotkey = string.IsNullOrWhiteSpace(BookmarkHotkey) || HotkeyRules.TakesCommonShortcut(BookmarkHotkey) ? "" : BookmarkHotkey.Trim(),
+        RegionScreenshotHotkey = string.IsNullOrWhiteSpace(RegionScreenshotHotkey) || HotkeyRules.TakesCommonShortcut(RegionScreenshotHotkey) ? "" : RegionScreenshotHotkey.Trim(),
         ClipSeconds = Math.Clamp(ClipSeconds, 10, 600),
         Fps = Math.Clamp(Fps, 24, 144),
         BitrateMbps = Math.Clamp(BitrateMbps, 2, 150),
@@ -310,7 +321,7 @@ public sealed record GhostclipConfig
 
     /// <summary>The save, screenshot, session, mute, short clip, pause and bookmark hotkeys, in that order. The last three are empty until chosen.</summary>
     [JsonIgnore]
-    public IReadOnlyList<string> Hotkeys => [Hotkey, ScreenshotHotkey, SessionHotkey, MicMuteHotkey, ShortClipHotkey, PauseHotkey, BookmarkHotkey];
+    public IReadOnlyList<string> Hotkeys => [Hotkey, ScreenshotHotkey, SessionHotkey, MicMuteHotkey, ShortClipHotkey, PauseHotkey, BookmarkHotkey, .. RegionScreenshotHotkey.Length == 0 ? Array.Empty<string>() : [RegionScreenshotHotkey]];
 
     [JsonIgnore]
     public bool HasShortClipHotkey => !string.IsNullOrWhiteSpace(ShortClipHotkey);

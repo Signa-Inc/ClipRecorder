@@ -1,7 +1,7 @@
 namespace Ghostclip.Core;
 
 /// <summary>What another launch of Ghostclip.exe can ask the running copy to do.</summary>
-public enum TrayCommand { SaveClip, ShortClip, Screenshot, Session, MicMute, Pause, Bookmark, CopyLast }
+public enum TrayCommand { SaveClip, ShortClip, Screenshot, Session, MicMute, Pause, Bookmark, CopyLast, RegionScreenshot }
 
 /// <summary>
 /// For Stream Deck, macros and mouse software: "Ghostclip.exe --save" and the like do what the hotkeys do, without
@@ -19,6 +19,7 @@ public static class TrayCommands
         TrayCommand.Pause => "--pause",
         TrayCommand.Bookmark => "--bookmark",
         TrayCommand.CopyLast => "--copy-last",
+        TrayCommand.RegionScreenshot => "--region",
         _ => throw new ArgumentOutOfRangeException(nameof(command)),
     };
 

@@ -208,6 +208,12 @@ internal static class Program
                 outputTemplate: "{Timestamp:yyyy-MM-dd HH:mm:ss.fff} [{Level:u3}] {SourceContext}: {Message:lj}{NewLine}{Exception}")
             .CreateLogger();
         if (problem is not null) Log.Warning("{Problem}", problem);
+        // Первый запуск: сразу наши настройки - 10 минут повтора и клавиши как у NVIDIA.
+        if (firstRun && logName == "host")
+        {
+            config = (config with { ClipSeconds = 600, ScreenshotHotkey = "Alt+F1", RegionScreenshotHotkey = "Alt+F2" }).Normalize();
+            ConfigStore.Save(paths.ConfigFile, config);
+        }
         if (migrationError is not null) Log.Warning("Could not move data from {Old}: {Error}", GhostclipPaths.OldDataDir, migrationError);
         return (paths, config, problem, level, firstRun);
     }
