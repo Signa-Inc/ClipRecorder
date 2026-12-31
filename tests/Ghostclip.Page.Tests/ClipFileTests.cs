@@ -73,22 +73,86 @@ public class ClipFileTests(Edge edge)
     }
 
     [Fact]
-    public async Task Delete_asks_first_and_Cancel_keeps_the_clip_playing()
+    public async Task Delete_asks_first_and_No_keeps_the_clip_playing()
     {
         await using var page = await OpenAsync(edge);
         await ClickAsync(page, "a-delete");
-        Assert.True(await page.Page.Locator("#confirm").IsVisibleAsync());
+        Assert.True(await page.Page.Locator("#ask-panel").IsVisibleAsync());
         Assert.Empty(await page.PostedAsync("delete"));
 
-        await ClickAsync(page, "c-no");
-        Assert.True(await page.Page.Locator("#confirm").IsHiddenAsync());
+        await ClickAsync(page, "ask-no");
+        Assert.True(await page.Page.Locator("#ask-panel").IsHiddenAsync());
         Assert.Empty(await page.PostedAsync("delete"));
         Assert.True(await HoldsFileAsync(page));
 
         await ClickAsync(page, "a-delete");
-        await ClickAsync(page, "c-yes");
+        await ClickAsync(page, "ask-yes");
         Assert.Equal([Path], (await page.PostedAsync("delete")).Select(m => m.GetProperty("path").GetString()));
         Assert.False(await HoldsFileAsync(page));
+    }
+
+    [Fact]
+    public async Task The_trash_button_then_Enter_deletes()
+    {
+        await using var page = await OpenAsync(edge);
+        await page.Page.Locator("#a-delete").ClickAsync();
+        await page.Page.Keyboard.PressAsync("Enter");
+        Assert.Equal([Path], (await page.PostedAsync("delete")).Select(m => m.GetProperty("path").GetString()));
+        Assert.True(await page.Page.Locator("#ask-panel").IsHiddenAsync());
+    }
+
+    [Fact]
+    public async Task The_Delete_key_asks_and_Esc_stays_in_the_player()
+    {
+        await using var page = await OpenAsync(edge);
+        await page.Page.Keyboard.PressAsync("Delete");
+        Assert.True(await page.Page.Locator("#ask-panel").IsVisibleAsync());
+        await page.Page.Keyboard.PressAsync("Escape");
+        Assert.True(await page.Page.Locator("#ask-panel").IsHiddenAsync());
+        Assert.Empty(await page.PostedAsync("delete"));
+        Assert.Equal(Path, await page.EvalAsync<string>("() => state.current.path"));
+    }
+
+    [Fact]
+    public async Task Backspace_leaves_the_player_like_Esc()
+    {
+        await using var page = await OpenAsync(edge);
+        await page.Page.Keyboard.PressAsync("Backspace");
+        Assert.True(await page.Page.Locator("#clip").IsHiddenAsync());
+    }
+
+    [Fact]
+    public async Task After_a_trim_the_original_is_asked_about()
+    {
+        await using var page = await OpenAsync(edge);
+        // The page's clock is held, so a slow machine can't run out the wait below by itself.
+        await page.EvalAsync("() => { let t = performance.now(); performance.now = () => t; window.tick = ms => t += ms; }");
+        await page.SendAsync(new { type = "done", op = "trim", path = Path, output = Path + ".trim.mp4" });
+        Assert.Equal("Delete the original video?", await page.Page.Locator("#ask-title").TextContentAsync());
+        // An Enter meant for something else, as the window pops up, deletes nothing.
+        await page.Page.Keyboard.PressAsync("Enter");
+        Assert.Empty(await page.PostedAsync("delete"));
+        await page.EvalAsync("() => tick(600)");
+        await page.Page.Keyboard.PressAsync("Enter");
+        Assert.Equal([Path], (await page.PostedAsync("delete")).Select(m => m.GetProperty("path").GetString()));
+    }
+
+    [Fact]
+    public async Task The_trim_says_roughly_what_it_will_weigh()
+    {
+        await using var page = await OpenAsync(edge);
+        var text = await page.EvalAsync<string>("() => { state.start = 0; state.end = currentMeta().duration / 2; layoutRange(); return $('t-range').textContent; }");
+        var half = await page.EvalAsync<string>("() => fmtSize(state.current.bytes / 2)");
+        Assert.Contains($"≈ {half}", text);
+    }
+
+    [Fact]
+    public async Task Letter_keys_work_on_a_Russian_layout()
+    {
+        await using var page = await OpenAsync(edge);
+        Assert.Equal("f", await page.EvalAsync<string>("() => letterOf({ key: 'а', code: 'KeyF' })"));
+        Assert.Equal("a", await page.EvalAsync<string>("() => letterOf({ key: 'a', code: 'KeyQ' })"));
+        Assert.Equal("escape", await page.EvalAsync<string>("() => letterOf({ key: 'Escape', code: 'Escape' })"));
     }
 
     [Fact]
@@ -98,8 +162,9 @@ public class ClipFileTests(Edge edge)
         await ClickAsync(page, "a-rename");
         await ClickAsync(page, "a-delete");
         Assert.True(await page.Page.Locator("#rename").IsHiddenAsync());
+        await page.Page.Keyboard.PressAsync("Escape");
         await ClickAsync(page, "a-rename");
-        Assert.True(await page.Page.Locator("#confirm").IsHiddenAsync());
+        Assert.True(await page.Page.Locator("#ask-panel").IsHiddenAsync());
     }
 
     [Fact]

@@ -38,7 +38,7 @@ public class KeysTests(Edge edge)
         Assert.True(await page.EvalAsync<bool>("() => gameAsking"));
 
         await page.Page.Keyboard.PressAsync("Delete");
-        Assert.False(await page.EvalAsync<bool>("() => binAsking"), "Delete asked about the Recycle Bin over the game question");
+        Assert.True(await page.Page.Locator("#ask-panel").IsHiddenAsync(), "Delete asked about the Recycle Bin over the game question");
         Assert.True(await page.EvalAsync<bool>("() => gameAsking"));
 
         await page.Page.Keyboard.PressAsync("Escape");

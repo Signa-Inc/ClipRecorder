@@ -23,12 +23,10 @@ public class SelectionTests(Edge edge)
 
     private static Task ClickAsync(LibraryPage page, string id) => page.EvalAsync($"() => $('{id}').click()");
 
-    // Past the time the question holds a second click back for.
     private static async Task SendToBinAsync(LibraryPage page)
     {
         await ClickAsync(page, "sel-bin");
-        await Task.Delay(700, TestContext.Current.CancellationToken);
-        await ClickAsync(page, "sel-bin");
+        await ClickAsync(page, "ask-yes");
     }
 
     [Fact]
@@ -43,31 +41,28 @@ public class SelectionTests(Edge edge)
     }
 
     [Fact]
-    public async Task The_Recycle_Bin_asks_first_and_a_quick_second_click_sends_nothing()
+    public async Task Delete_asks_first_and_the_second_half_of_a_double_click_sends_nothing()
     {
         await using var page = await ListAsync(edge);
         await PickAsync(page, 1);
-        // A double click: the second lands on the question, under the pointer.
-        await page.EvalAsync("() => { $('sel-bin').click(); $('sel-bin').click(); }");
-        Assert.Empty(await page.PostedAsync("deleteMany"));
-        Assert.Contains("Recycle Bin?", await page.Page.Locator("#selbar-text").TextContentAsync());
-
-        await Task.Delay(700, TestContext.Current.CancellationToken);
         await ClickAsync(page, "sel-bin");
+        await page.EvalAsync("() => $('ask-yes').dispatchEvent(new MouseEvent('click', { bubbles: true, detail: 2 }))");
+        Assert.Empty(await page.PostedAsync("deleteMany"));
+        Assert.Equal("Delete 1 item?", await page.Page.Locator("#ask-title").TextContentAsync());
+
+        await page.Page.Keyboard.PressAsync("Enter");
         Assert.Equal<string?[]>([PathOf(Stems[1])], await PostedPathsAsync(page, "deleteMany"));
     }
 
     [Fact]
-    public async Task Keep_them_takes_the_question_back_and_sends_nothing()
+    public async Task No_takes_the_question_back_and_keeps_the_selection()
     {
         await using var page = await ListAsync(edge);
         await PickAsync(page, 1);
         await ClickAsync(page, "sel-bin");
-        await ClickAsync(page, "sel-cancel");
-        await Task.Delay(700, TestContext.Current.CancellationToken);
-        // Back to the bar as it was: the next click asks again.
-        await ClickAsync(page, "sel-bin");
+        await page.Page.Keyboard.PressAsync("Escape");
 
+        Assert.True(await page.Page.Locator("#ask-panel").IsHiddenAsync());
         Assert.Empty(await page.PostedAsync("deleteMany"));
         Assert.Equal(1, await page.EvalAsync<int>("() => selected.size"));
     }
@@ -85,17 +80,15 @@ public class SelectionTests(Edge edge)
     }
 
     [Fact]
-    public async Task A_list_that_changes_under_the_question_has_it_asked_again()
+    public async Task A_list_that_changes_under_the_question_adds_nothing_to_it()
     {
         await using var page = await ListAsync(edge);
         await PickAsync(page, 1);
         await ClickAsync(page, "sel-bin");
         await page.SendAsync(new { type = "clips", clips = Stems.Skip(1).Select(s => LibraryPage.Clip(s)).ToArray() });
-        await Task.Delay(700, TestContext.Current.CancellationToken);
-        await ClickAsync(page, "sel-bin");
+        await ClickAsync(page, "ask-yes");
 
-        Assert.Empty(await page.PostedAsync("deleteMany"));
-        Assert.Contains("Recycle Bin?", await page.Page.Locator("#selbar-text").TextContentAsync());
+        Assert.Equal<string?[]>([PathOf(Stems[1])], await PostedPathsAsync(page, "deleteMany"));
     }
 
     [Fact]

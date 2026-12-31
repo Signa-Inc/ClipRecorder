@@ -257,6 +257,15 @@ main { min-width: 0; min-height: 0; display: flex; }
 #test-copy { margin-top: 12px; }
 #keys-panel { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }
 #keys-panel[hidden] { display: none; }
+/* Окно «удалить или нет». */
+#ask-panel { position: fixed; inset: 0; z-index: 40; display: grid; place-items: center; padding: 24px; background: rgba(0, 0, 0, 0.55); }
+.ask-box { width: min(380px, 100%); padding: 18px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--raised); box-shadow: 0 18px 60px rgba(0, 0, 0, 0.5); text-align: center; }
+#ask-picture { aspect-ratio: 16 / 9; margin-bottom: 14px; border-radius: 8px; background: #000 center / contain no-repeat; }
+.ask-box h2 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.ask-box p { margin: 0 0 16px; color: var(--muted); font-size: 12px; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+.ask-buttons { display: flex; gap: 10px; }
+.ask-buttons .act { flex: 1; justify-content: center; height: 36px; }
+.ask-buttons kbd { font: 10px var(--mono); opacity: 0.6; }
 .keys-box { width: min(640px, 100%); max-height: 100%; overflow: auto; padding: 16px 20px 20px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--raised); }
 .keys-box header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .keys-box h2 { margin: 0; font-size: 15px; font-weight: 600; }
@@ -377,23 +386,23 @@ body::after {
   content: ""; position: fixed; inset: 0; z-index: 50; pointer-events: none;
   background: radial-gradient(420px circle at var(--mx, -1000px) var(--my, -1000px), rgba(92, 225, 230, 0.09), transparent 65%);
 }
-.card, .card-s, .act, .game, .update-card { position: relative; }
+.card, .card-s, .act, .game, .update-card, .ask-box { position: relative; }
 .act, .game { overflow: hidden; }
-:is(.card, .card-s, .act, .game, .update-card)::after {
+:is(.card, .card-s, .act, .game, .update-card, .ask-box)::after {
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   opacity: 0; transition: opacity 200ms;
   background: radial-gradient(240px circle at var(--lx, 50%) var(--ly, 50%), rgba(92, 225, 230, 0.18), transparent 60%);
 }
 /* The edge: a 1 px ring, masked to the border, bright near the pointer. */
-:is(.card, .card-s, .update-card)::before {
+:is(.card, .card-s, .update-card, .ask-box)::before {
   content: ""; position: absolute; inset: 0; padding: 1px; border-radius: inherit; pointer-events: none;
   opacity: 0; transition: opacity 200ms;
   background: radial-gradient(180px circle at var(--lx, 50%) var(--ly, 50%), rgba(92, 225, 230, 0.95), transparent 70%);
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor; mask-composite: exclude;
 }
-:is(.card, .card-s, .act, .game, .update-card):hover::after,
-:is(.card, .card-s, .update-card):hover::before { opacity: 1; }
+:is(.card, .card-s, .act, .game, .update-card, .ask-box):hover::after,
+:is(.card, .card-s, .update-card, .ask-box):hover::before { opacity: 1; }
 @media (prefers-reduced-motion: reduce) {
-  body::after, :is(.card, .card-s, .act, .game, .update-card)::after, :is(.card, .card-s, .update-card)::before { display: none; }
+  body::after, :is(.card, .card-s, .act, .game, .update-card, .ask-box)::after, :is(.card, .card-s, .update-card, .ask-box)::before { display: none; }
 }

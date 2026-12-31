@@ -251,11 +251,6 @@
         <button id="r-yes" class="act primary" type="submit" data-pt="Renomear" data-es="Renombrar">Rename</button>
         <button id="r-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar">Cancel</button>
       </form>
-      <div id="confirm" class="confirm" hidden>
-        <span data-pt="Apagar este clipe? Ele vai para a Lixeira." data-es="¿Eliminar este clip? Va a la Papelera de reciclaje.">Delete this clip? It goes to the Recycle Bin.</span>
-        <button id="c-yes" class="act danger" type="button" data-pt="Apagar" data-es="Eliminar">Delete</button>
-        <button id="c-no" class="act" type="button" data-pt="Cancelar" data-es="Cancelar">Cancel</button>
-      </div>
     </section>
   </main>
 </div>
@@ -266,6 +261,17 @@
 </div>
 
 <div id="card-menu" class="menu" role="menu" hidden></div>
+  <div id="ask-panel" hidden>
+    <div class="ask-box" role="alertdialog" aria-modal="true" aria-labelledby="ask-title" aria-describedby="ask-text">
+      <div id="ask-picture" hidden></div>
+      <h2 id="ask-title"></h2>
+      <p id="ask-text"></p>
+      <div class="ask-buttons">
+        <button id="ask-yes" class="act danger" type="button"><span id="ask-yes-text"></span><kbd>Enter</kbd></button>
+        <button id="ask-no" class="act" type="button"><span id="ask-no-text"></span><kbd>Esc</kbd></button>
+      </div>
+    </div>
+  </div>
   <div id="test-panel" hidden>
     <div class="keys-box" role="dialog" aria-modal="true" aria-labelledby="test-title">
       <header>

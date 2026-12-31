@@ -20,8 +20,10 @@ public class CardTests(Edge edge)
 
     private static async Task<string?[]> AskedToDeleteAsync(LibraryPage page)
     {
-        await Task.Delay(700, TestContext.Current.CancellationToken);
-        await page.EvalAsync("() => $('sel-bin').click()");
+        Assert.True(await page.Page.Locator("#ask-panel").IsVisibleAsync());
+        await page.Page.Keyboard.PressAsync("Enter");
+        var one = (await page.PostedAsync("delete")).ToList();
+        if (one.Count > 0) return [.. one.Select(m => m.GetProperty("path").GetString())];
         return [.. (await page.PostedAsync("deleteMany")).Single().GetProperty("paths").EnumerateArray().Select(p => p.GetString())];
     }
 
@@ -129,7 +131,7 @@ public class CardTests(Edge edge)
         Assert.True(star.GetProperty("favorite").GetBoolean());
 
         await page.Page.Keyboard.PressAsync("Delete");
-        Assert.Contains("Recycle Bin?", await page.Page.Locator("#selbar-text").TextContentAsync());
+        Assert.Equal("Delete this video?", await page.Page.Locator("#ask-title").TextContentAsync());
         Assert.Equal([PathOf(Stems[1])], await AskedToDeleteAsync(page));
     }
 }

@@ -14,7 +14,12 @@ let lang = knownLang(new URLSearchParams(location.search).get('lang'));
 
 // A soft light follows the pointer (app.css, "Light"): --mx/--my over the window, --lx/--ly inside
 // the card, button or sidebar item it's over. One write per frame, however fast the pointer moves.
-const LIT = '.card, .card-s, .act, .game, .update-card';
+const LIT = '.card, .card-s, .act, .game, .update-card, .ask-box';
+// Буква нажатой клавиши. На русской раскладке берётся сама клавиша: F остаётся F.
+function letterOf(e) {
+  return !/^[a-z]$/i.test(e.key) && /^Key[A-Z]$/.test(e.code) ? e.code.slice(3).toLowerCase() : e.key.toLowerCase();
+}
+
 let pointer = null;
 document.addEventListener('pointermove', e => {
   const first = pointer === null;
@@ -275,11 +280,11 @@ function renderSidebar() {
     nav.append(b);
   };
   const favorites = state.clips.filter(c => c.favorite);
-  row(L('All clips', 'Todos os clipes', 'Todos los clips'), state.clips.length, null);
+  const bytes = state.clips.reduce((sum, c) => sum + c.bytes, 0);
+  row(L('All clips', 'Todos os clipes', 'Todos los clips'), state.clips.length, null, false, bytes);
   row(L('★ Favorites', '★ Favoritos', '★ Favoritos'), favorites.length, null, true, favorites.reduce((sum, c) => sum + c.bytes, 0));
   for (const [game, count] of games) row(game, count, game, false, sizes.get(game));
 
-  const bytes = state.clips.reduce((sum, c) => sum + c.bytes, 0);
   $('total').textContent = state.clips.length ? fmtSize(bytes) : '';
 }
 
@@ -397,10 +402,10 @@ function renderCard(clip) {
       // Stopped here: what the Delete key does with a selection is to ask, and this just asked.
       e.stopPropagation();
       askToDelete(clip);
-    } else if (e.key.toLowerCase() === 'c' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+    } else if (letterOf(e) === 'c' && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
       e.preventDefault();
       post({ type: 'copy', path: clip.path });
-    } else if (e.key.toLowerCase() === 'f' && !e.ctrlKey && !e.altKey && !e.metaKey) {
+    } else if (letterOf(e) === 'f' && !e.ctrlKey && !e.altKey && !e.metaKey) {
       e.preventDefault();
       favoriteClip(clip);
     }
@@ -498,13 +503,127 @@ function favoriteClip(clip) {
   post({ type: 'favorite', path: clip.path, favorite: !clip.favorite });
 }
 
-// To the Recycle Bin question, about the selection when this card is in it and about this card otherwise.
-function askToDelete(clip) {
-  if (!selected.has(clip.path)) {
-    clearSelection();
-    togglePick(clip.path, false);
+// Окно «удалить или нет»: Enter - да, Esc - нет. Пока оно открыто, клавиши страницы молчат.
+let askYes = null;
+let askReturn = null;
+let askReadyAt = 0;
+
+function ask({ title, text, picture = '', yes, wait = 0 }) {
+  closeCardMenu();
+  stopPreview();
+  askYes = yes;
+  askReturn = document.activeElement;
+  // Окно, которое всплыло само, не принимает Enter, нажатый ради чего-то другого.
+  askReadyAt = performance.now() + wait;
+  $('ask-title').textContent = title;
+  $('ask-text').textContent = text;
+  $('ask-picture').hidden = !picture;
+  $('ask-picture').style.backgroundImage = picture ? `url("${picture}")` : '';
+  $('ask-yes-text').textContent = L('Delete', 'Apagar', 'Eliminar', 'Удалить');
+  $('ask-no-text').textContent = L('No', 'Não', 'No', 'Нет');
+  $('ask-panel').hidden = false;
+  $('ask-yes').focus();
+}
+
+function closeAsk() {
+  $('ask-panel').hidden = true;
+  askYes = null;
+  if (askReturn?.isConnected) askReturn.focus({ preventScroll: true });
+}
+
+function answerYes() {
+  if (!askYes || performance.now() < askReadyAt) return;
+  const yes = askYes;
+  closeAsk();
+  yes();
+}
+
+// detail > 1: второй щелчок двойного щелчка пришёл в окно, которое открыл первый.
+$('ask-yes').addEventListener('click', e => { if (e.detail <= 1) answerYes(); });
+$('ask-no').addEventListener('click', closeAsk);
+$('ask-panel').addEventListener('click', e => { if (e.target === $('ask-panel') && e.detail <= 1) closeAsk(); });
+
+window.addEventListener('keydown', e => {
+  if (!askYes) return;
+  e.preventDefault();
+  e.stopImmediatePropagation();
+  // Клавиша, которую ещё держат, не отвечает за человека.
+  if (e.repeat) return;
+  if (e.key === 'Escape') closeAsk();
+  else if (e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+    (document.activeElement === $('ask-yes') ? $('ask-no') : $('ask-yes')).focus();
+  } else if (e.key === 'Enter') {
+    if (document.activeElement === $('ask-no')) closeAsk();
+    else answerYes();
   }
-  $('sel-bin').click();
+}, true);
+
+const inBin = () => L('It goes to the Recycle Bin.', 'Vai para a Lixeira.', 'Va a la Papelera de reciclaje.', 'Файл уйдёт в корзину.');
+
+function pictureOf(clip) {
+  return clip.image ? `${clip.url}?v=${encodeURIComponent(clip.version)}` : state.meta.get(clip.path)?.thumb || '';
+}
+
+function deleteClip(path) {
+  // Плеер держит файл открытым, а открытый файл Windows не удаляет.
+  if (state.current && state.current.path === path) releaseVideo();
+  post({ type: 'delete', path });
+}
+
+function askToDeleteClip(clip) {
+  const favorite = clip.favorite ? '\n' + L('It is a favorite.', 'É um favorito.', 'Es un favorito.', 'Это избранное.') : '';
+  ask({
+    title: clip.image
+      ? L('Delete this screenshot?', 'Apagar esta captura?', '¿Eliminar esta captura?', 'Удалить скриншот?')
+      : L('Delete this video?', 'Apagar este vídeo?', '¿Eliminar este vídeo?', 'Удалить видео?'),
+    text: `${clip.game} · ${stem(clip.path)}\n${inBin()}${favorite}`,
+    picture: pictureOf(clip),
+    yes: () => deleteClip(clip.path),
+  });
+}
+
+function askToDeleteSelection() {
+  const clips = selectedClips();
+  if (clips.length === 0) return;
+  const paths = [...selected];
+  const count = paths.length;
+  const favorites = clips.filter(c => c.favorite).length;
+  // Русский счёт: 1 файл, 2 файла, 5 файлов.
+  const files = count % 10 === 1 && count % 100 !== 11 ? 'файл'
+    : [2, 3, 4].includes(count % 10) && ![12, 13, 14].includes(count % 100) ? 'файла' : 'файлов';
+  const also = favorites === 0 ? '' : '\n' + L(`Favorites among them: ${favorites}.`, `Favoritos entre eles: ${favorites}.`,
+    `Favoritos entre ellos: ${favorites}.`, `Из них в избранном: ${favorites}.`);
+  ask({
+    title: L(`Delete ${count} ${count === 1 ? 'item' : 'items'}?`, `Apagar ${count} ${count === 1 ? 'item' : 'itens'}?`,
+      `¿Eliminar ${count} ${count === 1 ? 'elemento' : 'elementos'}?`, `Удалить ${count} ${files}?`),
+    text: inBin() + also,
+    picture: count === 1 ? pictureOf(clips[0]) : '',
+    yes: () => {
+      post({ type: 'deleteMany', paths });
+      clearSelection();
+      document.querySelector('#grid .card')?.focus({ preventScroll: true });
+    },
+  });
+}
+
+// После обрезки: убрать ли ролик, из которого её сделали.
+function askAboutOriginal(path) {
+  const clip = state.clips.find(c => c.path.toLowerCase() === path.toLowerCase());
+  if (!clip || askYes) return;
+  ask({
+    title: L('Delete the original video?', 'Apagar o vídeo original?', '¿Eliminar el vídeo original?', 'Удалить исходное видео?'),
+    text: `${clip.game} · ${stem(clip.path)}\n` + L('The trimmed copy is saved.', 'O corte já está salvo.', 'El recorte ya está guardado.', 'Обрезанная копия уже сохранена.')
+      + ` ${inBin()}`,
+    picture: pictureOf(clip),
+    yes: () => deleteClip(clip.path),
+    wait: 500,
+  });
+}
+
+// Из меню карточки и клавишей: про всё выбранное, если карточка в выборе, иначе только про неё.
+function askToDelete(clip) {
+  if (selected.has(clip.path)) askToDeleteSelection();
+  else askToDeleteClip(clip);
 }
 
 // The selection's bar asks for the game, about the selection when this card is in it and about this card otherwise.
@@ -586,8 +705,9 @@ function showKeys() {
       ['M', L('Mute', 'Silenciar', 'Silenciar')],
       ['Ctrl + C', L('Copy it to paste in Discord: the trim marks, or all of it', 'Copiar para colar no Discord: o trecho marcado, ou tudo', 'Copiarlo para pegar en Discord: el tramo marcado, o todo')],
       ['F', L('Full screen', 'Tela cheia', 'Pantalla completa')],
+      ['Delete', L('Delete the clip, after asking', 'Apagar o clipe, com confirmação', 'Eliminar el clip, con confirmación', 'Удалить, сначала спросит')],
       ['+ − 0', L('Zoom the timeline in, out, or back to all of it; the wheel does too', 'Aproximar a linha do tempo, afastar ou voltar ao todo; a roda do mouse também', 'Acercar la línea de tiempo, alejarla o volver al total; la rueda del ratón también')],
-      ['Esc', L('Back to the library', 'Voltar para a biblioteca', 'Volver a la biblioteca')],
+      ['Esc · Backspace', L('Back to the library', 'Voltar para a biblioteca', 'Volver a la biblioteca', 'Назад в галерею')],
     ]],
     [L('LIBRARY', 'BIBLIOTECA', 'BIBLIOTECA'), [
       ['Enter', L('Open the clip in focus', 'Abrir o clipe em foco', 'Abrir el clip en foco')],
@@ -682,8 +802,6 @@ document.addEventListener('keydown', e => {
 
 const selected = new Set();
 let selectAnchor = null;
-let binAsking = false;
-let binAskedAt = 0;
 // The bar asks which game the selection belongs to, and remembers it for the answer.
 let gameAsking = false;
 let movingTo = '';
@@ -698,7 +816,6 @@ function togglePick(path, range) {
     selectAnchor = selected.delete(path) ? null : path;
     if (selectAnchor) selected.add(path);
   }
-  binAsking = false;
   gameAsking = false;
   showSelection();
 }
@@ -706,7 +823,6 @@ function togglePick(path, range) {
 function clearSelection() {
   selected.clear();
   selectAnchor = null;
-  binAsking = false;
   gameAsking = false;
   showSelection();
 }
@@ -724,7 +840,6 @@ function showSelection() {
   }
   const bar = $('selbar');
   bar.hidden = selected.size === 0;
-  bar.classList.toggle('warn', binAsking);
   if (selected.size === 0) gameAsking = false;
   $('sel-game-form').hidden = !gameAsking;
   if (selected.size === 0) return;
@@ -732,14 +847,10 @@ function showSelection() {
   const favorites = clips.filter(c => c.favorite).length;
   const count = selected.size;
   const items = L(`${count} ${count === 1 ? 'item' : 'items'}`, `${count} ${count === 1 ? 'item' : 'itens'}`, `${count} ${count === 1 ? 'elemento' : 'elementos'}`);
-  const also = favorites === 0 ? '' : L(` ${favorites} of them ${favorites === 1 ? 'is a favorite' : 'are favorites'}.`,
-    ` ${favorites === 1 ? '1 é favorito' : `${favorites} são favoritos`}.`, ` ${favorites} de ellos ${favorites === 1 ? 'es favorito' : 'son favoritos'}.`);
-  $('selbar-text').textContent = binAsking
-    ? L(`Send ${items} to the Recycle Bin?${also}`, `Mandar ${items} para a Lixeira?${also}`, `¿Enviar ${items} a la Papelera de reciclaje?${also}`)
-    : gameAsking
+  $('selbar-text').textContent = gameAsking
       ? L(`Move ${items} to the game`, `Mover ${items} para o jogo`, `Mover ${items} al juego`)
       : L(`${items} selected`, `${items} ${count === 1 ? 'selecionado' : 'selecionados'}`, `Seleccionados: ${items}`);
-  const asking = binAsking || gameAsking;
+  const asking = gameAsking;
   $('sel-all').hidden = asking;
   $('sel-join').hidden = asking || count < 2 || clips.some(c => c.image);
   $('sel-game').hidden = asking;
@@ -747,8 +858,8 @@ function showSelection() {
   $('sel-bin').hidden = gameAsking;
   $('sel-cancel').hidden = gameAsking;
   $('sel-favorite').textContent = favorites === clips.length ? L('Remove from favorites', 'Tirar dos favoritos', 'Quitar de favoritos') : L('Add to favorites', 'Adicionar aos favoritos', 'Añadir a favoritos');
-  $('sel-bin').textContent = binAsking ? L('Send to Recycle Bin', 'Mandar para a Lixeira', 'Enviar a la Papelera') : L('Recycle Bin', 'Lixeira', 'Papelera de reciclaje');
-  $('sel-cancel').textContent = binAsking ? L('Keep them', 'Manter', 'Conservarlos') : L('Cancel', 'Cancelar', 'Cancelar');
+  $('sel-bin').textContent = L('Delete', 'Apagar', 'Eliminar', 'Удалить');
+  $('sel-cancel').textContent = L('Cancel', 'Cancelar', 'Cancelar');
 }
 
 $('sel-all').addEventListener('click', () => {
@@ -762,7 +873,6 @@ $('sel-join').addEventListener('click', () => {
 });
 // Into another game's folder: the names the library knows are offered, and any other makes a new one.
 $('sel-game').addEventListener('click', () => {
-  binAsking = false;
   gameAsking = true;
   const games = [...new Set(state.clips.map(c => c.game))].sort((a, b) => a.localeCompare(b));
   $('game-names').replaceChildren(...games.map(game => { const o = document.createElement('option'); o.value = game; return o; }));
@@ -797,36 +907,14 @@ $('sel-favorite').addEventListener('click', () => {
   post({ type: 'favoriteMany', paths: clips.map(c => c.path), favorite: clips.some(c => !c.favorite) });
   clearSelection();
 });
-$('sel-bin').addEventListener('click', () => {
-  if (!binAsking) {
-    binAsking = true;
-    binAskedAt = performance.now();
-    showSelection();
-    // The answer is under the pointer: a double click can't send them unread, and a key held down lands on Keep.
-    $('sel-cancel').focus();
-    return;
-  }
-  if (performance.now() - binAskedAt < 600) return;
-  post({ type: 'deleteMany', paths: [...selected] });
-  clearSelection();
-  document.querySelector('#grid .card')?.focus({ preventScroll: true });
-});
-$('sel-cancel').addEventListener('click', () => {
-  if (binAsking) {
-    binAsking = false;
-    showSelection();
-    $('sel-bin').focus();
-  } else {
-    clearSelection();
-  }
-});
+$('sel-bin').addEventListener('click', askToDeleteSelection);
+$('sel-cancel').addEventListener('click', clearSelection);
 // From the keyboard the bar is past every card: Delete goes straight to its question, Ctrl+A picks what's on screen.
 document.addEventListener('keydown', e => {
   if ($('library').hidden || e.target === $('search') || e.target === $('sel-game-name')) return;
-  if (e.key.toLowerCase() === 'a' && e.ctrlKey && !e.altKey) {
+  if (letterOf(e) === 'a' && e.ctrlKey && !e.altKey) {
     e.preventDefault();
-    // Not under the question: it asked about what was selected then.
-    if (!binAsking) $('sel-all').click();
+    $('sel-all').click();
     return;
   }
   if (selected.size === 0) return;
@@ -835,12 +923,11 @@ document.addEventListener('keydown', e => {
     if (e.key === 'Escape') $('sel-game-no').click();
     return;
   }
-  if (e.key === 'Delete' && !binAsking) {
+  if (e.key === 'Delete') {
     e.preventDefault();
-    $('sel-bin').click();
+    askToDeleteSelection();
   } else if (e.key === 'Escape') {
-    if (binAsking) $('sel-cancel').click();
-    else clearSelection();
+    clearSelection();
   }
 });
 
@@ -851,8 +938,6 @@ function renderGrid() {
   const clips = visibleClips();
   const shown = new Set(clips.map(c => c.path));
   for (const path of selected) if (!shown.has(path)) selected.delete(path);
-  // The list changed under the question: it is asked again about what is there now.
-  binAsking = false;
   $('empty').hidden = state.clips.length > 0;
   $('empty-hint').textContent = L(`Press ${state.saveKey} at any moment to save a clip.`, `Aperte ${state.saveKey} a qualquer momento para salvar um clipe.`, `Pulsa ${state.saveKey} en cualquier momento para guardar un clip.`);
   $('no-match').hidden = state.clips.length === 0 || clips.length > 0;
@@ -891,7 +976,6 @@ function showView(name) {
   $('settings').hidden = name !== 'settings';
   if (name === 'library') setTimeout(askNextLengths);
   if (name !== 'settings') Settings.stopListening();
-  binAsking = false;
   showSelection();
   // The sidebar marks where you are: a game, or Settings.
   document.body.classList.toggle('settings-open', name === 'settings');
@@ -1076,7 +1160,6 @@ function openClip(path) {
   $('a-audio').hidden = false;
   $('a-mute').hidden = false;
   $('tracks-row').hidden = true;
-  $('confirm').hidden = true;
   $('rename').hidden = true;
   $('send-row').hidden = true;
   closeFrame();
@@ -1492,7 +1575,9 @@ function layoutRange() {
   $('h-end').style.visibility = inView(state.end, meta) ? '' : 'hidden';
   const length = state.end - state.start;
   const hint = dragging === 'start' ? L(' · STARTS ON A KEYFRAME', ' · COMEÇA NUM KEYFRAME', ' · EMPIEZA EN UN KEYFRAME') : '';
-  $('t-range').textContent = `${fmtTime(state.start)} → ${fmtTime(state.end)} · ${Math.round(length)} S${hint}`;
+  // Сколько будет весить трим: кусок копируется без перекодирования, поэтому вес примерно по длине.
+  const size = state.current && meta.duration > 0 ? ` · ≈ ${fmtSize(state.current.bytes * length / meta.duration)}` : '';
+  $('t-range').textContent = `${fmtTime(state.start)} → ${fmtTime(state.end)} · ${Math.round(length)} S${size}${hint}`;
   drawWave();
   placePlayhead();
 }
@@ -1750,7 +1835,6 @@ $('a-vertical').addEventListener('click', () => {
   // A clip that can't be played here, or one already narrower than 9:16, leaves nothing to choose.
   if (!video.videoWidth || video.videoWidth / video.videoHeight <= 9 / 16) { makeVertical(); return; }
   $('rename').hidden = true;
-  $('confirm').hidden = true;
   $('send-row').hidden = true;
   $('vframe').hidden = false;
   $('vertical-row').hidden = false;
@@ -1833,7 +1917,6 @@ $('a-send').addEventListener('click', () => {
   if (!state.current || $('a-send').classList.contains('busy')) return;
   closeFrame();
   $('rename').hidden = true;
-  $('confirm').hidden = true;
   $('send-row').hidden = false;
 });
 $('s-no').addEventListener('click', () => { $('send-row').hidden = true; });
@@ -1942,7 +2025,6 @@ $('a-favorite').addEventListener('click', () => {
 });
 $('a-rename').addEventListener('click', () => {
   if (!state.current) return;
-  $('confirm').hidden = true;
   $('rename').hidden = false;
   $('rename-ext').textContent = extension(state.current.path);
   const input = $('rename-name');
@@ -1962,14 +2044,11 @@ $('rename').addEventListener('submit', e => {
   releaseVideo();
   post({ type: 'rename', path: state.current.path, name });
 });
-$('a-delete').addEventListener('click', () => { closeFrame(); $('rename').hidden = true; $('confirm').hidden = false; });
-$('c-no').addEventListener('click', () => { $('confirm').hidden = true; });
-$('c-yes').addEventListener('click', () => {
+$('a-delete').addEventListener('click', () => {
   if (!state.current) return;
-  const path = state.current.path;
-  $('confirm').hidden = true;
-  releaseVideo();
-  post({ type: 'delete', path });
+  closeFrame();
+  $('rename').hidden = true;
+  askToDeleteClip(state.current);
 });
 $('open-folder').addEventListener('click', () => post({ type: 'openFolder' }));
 $('empty-folder').addEventListener('click', () => post({ type: 'openFolder' }));
@@ -2037,24 +2116,31 @@ function resortSoon() {
 
 document.addEventListener('keydown', e => {
   if (e.target instanceof HTMLInputElement) return;
-  if (e.key === 'Escape' && exportOpen()) {
+  const watching = state.current && !$('clip').hidden && !e.ctrlKey && !e.altKey && !e.metaKey;
+  const back = e.key === 'Escape' || (e.key === 'Backspace' && watching);
+  if (watching && e.key === 'Delete') {
+    e.preventDefault();
+    $('a-delete').click();
+    return;
+  }
+  if (back && exportOpen()) {
     closeExportMenu(true);
     return;
   }
   // Esc leaves full screen first: it mustn't also close the clip, whichever of the two hears it first.
-  if (e.key === 'Escape' && (document.fullscreenElement || performance.now() - leftFullScreenAt < 300)) {
+  if (back && (document.fullscreenElement || performance.now() - leftFullScreenAt < 300)) {
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     return;
   }
   // Ctrl+C copies the clip as Copy trim does: the part between the marks, or all of it. Text you selected is yours.
-  if (state.current && !$('clip').hidden && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'c'
+  if (state.current && !$('clip').hidden && (e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && letterOf(e) === 'c'
     && !(e.target instanceof HTMLTextAreaElement) && !String(window.getSelection() || '')) {
     e.preventDefault();
     (state.current.image ? $('a-copy') : $('a-copy-trim')).click();
     return;
   }
   if (state.current && !$('clip').hidden && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey) {
-    const letter = e.key.toLowerCase();
+    const letter = letterOf(e);
     if (letter === 'f') {
       e.preventDefault();
       toggleFullScreen();
@@ -2066,11 +2152,11 @@ document.addEventListener('keydown', e => {
       return;
     }
   }
-  if (e.key === 'Escape' && state.current) closeClip();
+  if (back && state.current) closeClip();
   else if (e.key === 'Escape' && Settings.isOpen()) showView('library');
-  if (state.current && !$('clip').hidden && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && (e.key === 'n' || e.key === 'N' || e.key === 'p' || e.key === 'P')) {
+  if (state.current && !$('clip').hidden && !e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey && (letterOf(e) === 'n' || letterOf(e) === 'p')) {
     e.preventDefault();
-    stepClip(e.key.toLowerCase() === 'n' ? 1 : -1);
+    stepClip(letterOf(e) === 'n' ? 1 : -1);
     return;
   }
   if (e.key === ' ' && state.current && !(e.target instanceof HTMLButtonElement)) {
@@ -2088,7 +2174,7 @@ function playerKey(e) {
     video.currentTime = Math.min(meta.duration, Math.max(0, t));
     placePlayhead(true);
   };
-  const key = e.key.toLowerCase();
+  const key = letterOf(e);
   if (key === 'arrowleft' || key === 'arrowright') {
     // A trim handle with focus moves itself with the arrows.
     if (e.target.classList && e.target.classList.contains('handle')) return;
@@ -2155,6 +2241,7 @@ function onDone(message) {
     case 'trim':
       busy($('a-trim'), false);
       toast(L('Trim saved', 'Corte salvo', 'Recorte guardado'), false, open);
+      askAboutOriginal(message.path);
       break;
     case 'compress':
       busy($('a-discord'), false);
