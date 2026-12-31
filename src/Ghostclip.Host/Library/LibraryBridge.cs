@@ -147,7 +147,7 @@ internal sealed class LibraryBridge : IDisposable
                 else
                 {
                     _window.Post(new LibraryEvent("error", Op: r.Type,
-                        Message: L("Ghostclip isn't running in the tray, so there is nothing to update from.", "O Ghostclip não está rodando na bandeja, então não há de onde atualizar.", "Ghostclip no se está ejecutando en la bandeja, así que no hay desde dónde actualizar.")));
+                        Message: L("Start ClipRecorder in the tray first.", "Inicie o ClipRecorder na bandeja primeiro.", "Inicia ClipRecorder en la bandeja primero.", "Сначала запустите ClipRecorder в трее.")));
                 }
                 return;
             }
@@ -156,7 +156,7 @@ internal sealed class LibraryBridge : IDisposable
                 // Only a version number goes into the address: the page never chooses where the browser goes.
                 if (r.Name is { } version && Version.TryParse(version, out _))
                 {
-                    Process.Start(new ProcessStartInfo($"{UpdateService.RepositoryUrl}/releases/tag/v{version}") { UseShellExecute = true });
+                    Process.Start(new ProcessStartInfo($"{UpdateClient.RepositoryUrl}/releases/tag/v{version}") { UseShellExecute = true });
                 }
                 return;
             }
@@ -505,9 +505,9 @@ internal sealed class LibraryBridge : IDisposable
     {
         var root = config.ResolvedClipsFolder;
         _config = config;
-        var language = UiText.Code;
+        var language = UiText.LibraryCode;
         UiText.Use(config.Language);
-        if (UiText.Code != language) _window.Post(new LibraryEvent("language", Language: UiText.Code));
+        if (UiText.LibraryCode != language) _window.Post(new LibraryEvent("language", Language: UiText.LibraryCode));
         if (string.Equals(Path.GetFullPath(root), Path.GetFullPath(Root), StringComparison.OrdinalIgnoreCase)) return;
         Root = root;
         UseRoot();

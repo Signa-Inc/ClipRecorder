@@ -7,9 +7,9 @@
 const $ = id => document.getElementById(id);
 const MIN_RANGE = 0.5;
 
-// "en", "pt" or "es": the window opens the page with ?lang=, and a "language" message changes it live.
+// Язык приходит при открытии галереи и при изменении настроек.
 // Texts built here carry every translation where they are used: L('Settings', 'Configurações', 'Configuración').
-function knownLang(code) { return code === 'pt' || code === 'es' ? code : 'en'; }
+function knownLang(code) { return code === 'pt' || code === 'es' || code === 'ru' ? code : 'en'; }
 let lang = knownLang(new URLSearchParams(location.search).get('lang'));
 
 // A soft light follows the pointer (app.css, "Light"): --mx/--my over the window, --lx/--ly inside
@@ -38,7 +38,7 @@ document.documentElement.addEventListener('pointerleave', () => {
   document.documentElement.style.setProperty('--mx', '-1000px');
   document.documentElement.style.setProperty('--my', '-1000px');
 });
-function L(en, pt, es) { return lang === 'pt' ? pt : lang === 'es' ? es : en; }
+function L(en, pt, es, ru = en) { return lang === 'ru' ? ru : lang === 'pt' ? pt : lang === 'es' ? es : en; }
 
 // The page's fixed texts: English is what the HTML carries, the others sit next to it in data-pt and data-es,
 // data-pt-label (aria-label), data-pt-placeholder and data-pt-title, and the same for es. Never on an element code rewrites.

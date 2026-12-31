@@ -20,7 +20,8 @@ public static class UiText
         _russian = language == UiLanguage.Auto && IsRussianWindows();
     }
 
-    // Russian is only for the texts that carry it (tray menu and badge); the library stays in English.
+    // У текстов галереи без русского перевода остаётся английский вариант.
+    public static string LibraryCode => L("en", "pt", "es", "ru");
     private static volatile bool _russian = IsRussianWindows();
 
     private static bool IsRussianWindows() =>

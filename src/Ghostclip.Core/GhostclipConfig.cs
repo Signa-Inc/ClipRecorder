@@ -98,6 +98,9 @@ public sealed record GhostclipConfig
     /// <summary>Picture of one window or of a dragged area. Empty takes no key.</summary>
     public string RegionScreenshotHotkey { get; set; } = "";
 
+    /// <summary>Открыть галерею; пусто - без клавиши.</summary>
+    public string LibraryHotkey { get; set; } = "Alt+Z";
+
     /// <summary>The small badge at the bottom right. Recording and screenshots never show it.</summary>
     public bool ShowIndicator { get; set; } = true;
 
@@ -247,7 +250,8 @@ public sealed record GhostclipConfig
         var pause = new[] { Hotkey, screenshot, session, mute, shortClip }.Any(k => Same(k, PauseHotkey)) ? "" : PauseHotkey;
         var bookmark = new[] { Hotkey, screenshot, session, mute, shortClip, pause }.Any(k => Same(k, BookmarkHotkey)) ? "" : BookmarkHotkey;
         var region = new[] { Hotkey, screenshot, session, mute, shortClip, pause, bookmark }.Any(k => Same(k, RegionScreenshotHotkey)) ? "" : RegionScreenshotHotkey;
-        return this with { RegionScreenshotHotkey = region, BookmarkHotkey = bookmark, ScreenshotHotkey = screenshot, SessionHotkey = session, MicMuteHotkey = mute, ShortClipHotkey = shortClip, PauseHotkey = pause };
+        var libraryKey = new[] { Hotkey, screenshot, session, mute, shortClip, pause, bookmark, region }.Any(k => Same(k, LibraryHotkey)) ? "" : LibraryHotkey;
+        return this with { LibraryHotkey = libraryKey, RegionScreenshotHotkey = region, BookmarkHotkey = bookmark, ScreenshotHotkey = screenshot, SessionHotkey = session, MicMuteHotkey = mute, ShortClipHotkey = shortClip, PauseHotkey = pause };
     }
 
     private GhostclipConfig Clamped() => this with
@@ -262,6 +266,7 @@ public sealed record GhostclipConfig
         PauseHotkey = string.IsNullOrWhiteSpace(PauseHotkey) || HotkeyRules.TakesCommonShortcut(PauseHotkey) ? "" : PauseHotkey.Trim(),
         BookmarkHotkey = string.IsNullOrWhiteSpace(BookmarkHotkey) || HotkeyRules.TakesCommonShortcut(BookmarkHotkey) ? "" : BookmarkHotkey.Trim(),
         RegionScreenshotHotkey = string.IsNullOrWhiteSpace(RegionScreenshotHotkey) || HotkeyRules.TakesCommonShortcut(RegionScreenshotHotkey) ? "" : RegionScreenshotHotkey.Trim(),
+        LibraryHotkey = string.IsNullOrWhiteSpace(LibraryHotkey) || HotkeyRules.TakesCommonShortcut(LibraryHotkey) ? "" : LibraryHotkey.Trim(),
         ClipSeconds = Math.Clamp(ClipSeconds, 10, 600),
         Fps = Math.Clamp(Fps, 24, 144),
         BitrateMbps = Math.Clamp(BitrateMbps, 2, 150),

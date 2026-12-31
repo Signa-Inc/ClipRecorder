@@ -6,8 +6,6 @@
     <!-- Rolling log files with size and day limits. -->
     <PackageVersion Include="Serilog" Version="4.4.1" />
     <PackageVersion Include="Serilog.Sinks.File" Version="7.0.0" />
-    <!-- Per-user install and updates from GitHub Releases (host only; the worker has no network). -->
-    <PackageVersion Include="Velopack" Version="1.2.161" />
     <PackageVersion Include="Microsoft.Web.WebView2" Version="1.0.4370.26" />
     <!-- "Copy diagnostics" reads the GPUs, drivers and display modes from WMI (host only). -->
     <PackageVersion Include="System.Management" Version="11.0.0" />

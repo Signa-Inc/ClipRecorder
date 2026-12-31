@@ -36,12 +36,14 @@ internal sealed class TrayApp : ApplicationContext
     private readonly ToolStripMenuItem _exitItem;
     // Each registered hotkey as the menu names it (missing when none is), and the update waiting to be applied.
     private readonly Dictionary<HotkeyAction, string> _hotkeyLabels = [];
-    private string? _updateVersion;
+    private AppUpdate? _update;
+    private bool _updating;
+    private readonly CancellationTokenSource _stopUpdates = new();
     private readonly ScreenshotTaker _screenshots;
     private readonly SessionRecorder _session;
     private readonly AutoSession _autoSession = new();
     private readonly StorageKeeper _storage;
-    private readonly UpdateService _updates = new(Log.ForContext<UpdateService>());
+    private readonly UpdateClient _updates = new(Environment.GetEnvironmentVariable("CLIPRECORDER_FEED"));
     private readonly System.Windows.Forms.Timer _updateTimer = new() { Interval = 2 * 60 * 1000 };
     private readonly HotkeyWindow _hotkey = new();
     private readonly WorkerSupervisor _worker;
@@ -109,7 +111,7 @@ internal sealed class TrayApp : ApplicationContext
         _clipsFolderItem = new ToolStripMenuItem("", null, (_, _) => OpenFolder(_config.ResolvedClipsFolder));
         _settingsItem = new ToolStripMenuItem("", null, (_, _) => OpenLibrary(settings: true));
         _logsItem = new ToolStripMenuItem("", null, (_, _) => OpenFolder(_paths.LogsDir));
-        _exitItem = new ToolStripMenuItem("", null, (_, _) => ExitFromMenu());
+        _exitItem = new ToolStripMenuItem("", null, (_, _) => Exit());
         var menu = new ContextMenuStrip();
         TrayMenuStyle.Apply(menu);
         _updateItem.Name = TrayMenuStyle.UpdateItemName;
@@ -164,15 +166,14 @@ internal sealed class TrayApp : ApplicationContext
         _hotkeyRetry.Tick += (_, _) => RetryHotkeys();
         _hotkeyRetry.Start();
 
-        // First update check two minutes after start, then every six hours.
-        _updateItem.Click += (_, _) => RestartToUpdate();
-        _updates.UpdateReady += version => _ui.Post(_ => OnUpdateReady(version), null);
-        _updateTimer.Tick += (_, _) =>
+        // Первая проверка через две минуты, затем каждые шесть часов.
+        _updateItem.Click += (_, _) => InstallUpdate();
+        _updateTimer.Tick += async (_, _) =>
         {
             _updateTimer.Interval = 6 * 60 * 60 * 1000;
-            _ = Task.Run(_updates.CheckAsync);
+            await CheckForUpdateAsync();
         };
-        if (_updates.IsInstalled) _updateTimer.Start();
+        _updateTimer.Start();
         // Монитор включили, отключили или сменили разрешение: переставить рамку и значок.
         Microsoft.Win32.SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
         ApplyAutostart();
@@ -191,6 +192,7 @@ internal sealed class TrayApp : ApplicationContext
                 case HotkeyAction.Pause: TogglePause(); break;
                 case HotkeyAction.Bookmark: MarkSession(); break;
                 case HotkeyAction.RegionScreenshot: TakeRegionScreenshot(); break;
+                case HotkeyAction.Library: OpenLibrary(); break;
             }
         };
         // An exit request set before this instance existed (by the installer's hook,
@@ -204,10 +206,10 @@ internal sealed class TrayApp : ApplicationContext
         }
         _exitRequestWait = ThreadPool.RegisterWaitForSingleObject(
             _exitRequest, (_, _) => _ui.Post(_ => Exit(), null), null, Timeout.Infinite, executeOnlyOnce: true);
-        // The library's "Update now" button, the same as "Restart to update" in this menu.
+        // Одна команда для галереи и меню в трее.
         _updateRequest.Reset();
         _updateRequestWait = ThreadPool.RegisterWaitForSingleObject(
-            _updateRequest, (_, _) => _ui.Post(_ => { if (_updateVersion is not null && !_shuttingDown) RestartToUpdate(); }, null),
+            _updateRequest, (_, _) => _ui.Post(_ => InstallUpdate(), null),
             null, Timeout.Infinite, executeOnlyOnce: false);
         _hotkeyCaptureWait = ThreadPool.RegisterWaitForSingleObject(
             _hotkeyCapture, (_, _) => _ui.Post(_ => OnHotkeyCaptureChanged(), null), null, Timeout.Infinite, executeOnlyOnce: false);
@@ -280,7 +282,7 @@ internal sealed class TrayApp : ApplicationContext
     // Only when the badge would change: a recording session writes a handful of times, not every second.
     private void PublishStatus(WorkerStatus status)
     {
-        var published = RecorderStatus.From(Environment.ProcessId, status, _config.Fps, _problem, _updateVersion);
+        var published = RecorderStatus.From(Environment.ProcessId, status, _config.Fps, _problem, _update?.Version, _updating);
         if (published == _published) return;
         try
         {
@@ -366,8 +368,13 @@ internal sealed class TrayApp : ApplicationContext
         HotkeyAction.Pause => _config.HasPauseHotkey,
         HotkeyAction.Bookmark => _config.HasBookmarkHotkey,
         HotkeyAction.RegionScreenshot => _config.RegionScreenshotHotkey.Length > 0,
+        HotkeyAction.Library => _config.LibraryHotkey.Length > 0,
         _ => true,
     };
+
+    // Клавиша галереи стоит отдельно от списка Hotkeys: в нём пустая клавиша области пропускается и сдвинула бы номер.
+    private static string? GestureOf(GhostclipConfig config, HotkeyAction action) =>
+        action == HotkeyAction.Library ? config.LibraryHotkey : config.Hotkeys.ElementAtOrDefault((int)action);
 
     private void RetryHotkeys()
     {
@@ -376,7 +383,7 @@ internal sealed class TrayApp : ApplicationContext
         foreach (var action in Enum.GetValues<HotkeyAction>())
         {
             if (!WantsHotkey(action) || _hotkeyLabels.ContainsKey(action)) continue;
-            var gesture = _config.Hotkeys[(int)action];
+            var gesture = GestureOf(_config, action)!;
             if (!_hotkey.TryRegister(action, gesture, out _)) continue;
             _hotkeyLabels[action] = KeyLabels.Describe(gesture);
             _log.Information("Hotkey {Gesture} is free now and registered", gesture);
@@ -388,8 +395,8 @@ internal sealed class TrayApp : ApplicationContext
     private void Register(HotkeyAction action, GhostclipConfig? previous)
     {
         if (!WantsHotkey(action)) return;
-        var gesture = _config.Hotkeys[(int)action];
-        var old = previous?.Hotkeys.ElementAtOrDefault((int)action);
+        var gesture = GestureOf(_config, action)!;
+        var old = previous is null ? null : GestureOf(previous, action);
         if (_hotkey.TryRegister(action, gesture, out var error))
         {
             _hotkeyLabels[action] = KeyLabels.Describe(gesture);
@@ -430,9 +437,11 @@ internal sealed class TrayApp : ApplicationContext
         _pauseItem.Text = _paused
             ? WithHotkey(HotkeyAction.Pause, L("Resume recording", "Retomar gravação", "Reanudar grabación", "Продолжить запись"))
             : WithHotkey(HotkeyAction.Pause, L("Pause recording", "Pausar gravação", "Pausar grabación", "Пауза (стереть повтор)"));
-        _updateItem.Text = L($"Restart to update to {_updateVersion}", $"Reiniciar para atualizar para {_updateVersion}", $"Reiniciar para actualizar a {_updateVersion}");
+        _updateItem.Text = _updating
+            ? L("Downloading update…", "Baixando atualização…", "Descargando actualización…", "Загрузка обновления…")
+            : L($"Update to {_update?.Version}", $"Atualizar para {_update?.Version}", $"Actualizar a {_update?.Version}", $"Обновить до {_update?.Version}");
         _copyLastItem.Text = L("Copy last clip", "Copiar último clipe", "Copiar último clip", "Скопировать последний клип");
-        _libraryItem.Text = L("Open library", "Abrir biblioteca", "Abrir biblioteca", "Открыть галерею");
+        _libraryItem.Text = WithHotkey(HotkeyAction.Library, L("Open library", "Abrir biblioteca", "Abrir biblioteca", "Открыть галерею"));
         _clipsFolderItem.Text = L("Open clips folder", "Abrir pasta de clipes", "Abrir carpeta de clips", "Открыть папку с записями");
         _settingsItem.Text = L("Settings...", "Configurações...", "Configuración...", "Настройки...");
         _logsItem.Text = L("Open logs folder", "Abrir pasta de logs", "Abrir carpeta de registros", "Открыть папку логов");
@@ -550,24 +559,87 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
-    private void OnUpdateReady(string version)
+    private async Task CheckForUpdateAsync()
     {
-        _updateVersion = version;
-        _updateItem.Visible = true;
-        ApplyTexts();
-        // The library offers it too, with a button.
-        PublishStatus(_status);
-        Notify(L("Update ready", "Atualização pronta", "Actualización lista"),
-            L($"Ghostclip {version} installs when you exit Ghostclip or the next time it starts. To install it now, use the library or the tray menu.",
-                $"O Ghostclip {version} será instalado quando você sair do Ghostclip ou na próxima vez que ele abrir. Para instalar agora, use a biblioteca ou o menu da bandeja.", $"Ghostclip {version} se instala cuando salgas de Ghostclip o la próxima vez que se abra. Para instalarlo ahora, usa la biblioteca o el menú de la bandeja."), ToolTipIcon.Info);
+        try
+        {
+            var current = typeof(Program).Assembly.GetName().Version!;
+            var update = await _updates.CheckAsync(current, _stopUpdates.Token);
+            if (_shuttingDown || update is null || _updating) return;
+            var announce = _update?.Version != update.Version;
+            _update = update;
+            _updateItem.Visible = true;
+            ApplyTexts();
+            PublishStatus(_status);
+            if (announce)
+                Notify(L("Update available", "Atualização disponível", "Actualización disponible", "Доступно обновление"),
+                    L($"Install ClipRecorder {update.Version} from the tray menu or gallery.",
+                        $"Instale o ClipRecorder {update.Version} pelo menu da bandeja ou pela galeria.",
+                        $"Instala ClipRecorder {update.Version} desde la bandeja o la galería.",
+                        $"Установить ClipRecorder {update.Version} можно через меню в трее или галерею."), ToolTipIcon.Info);
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or InvalidOperationException)
+        {
+            _log.Information("Update check failed: {Error}", ex.Message);
+        }
     }
 
-    private void RestartToUpdate()
+    private bool RecordingBlocksUpdate()
     {
-        _log.Information("Restarting to apply an update");
-        Shutdown();
-        _updates.ApplyAndRestart();
-        ExitThread();
+        if (!_session.Running) return false;
+        Notify(L("Update paused", "Atualização pausada", "Actualización en pausa", "Обновление отложено"),
+            L("Stop the session recording first.", "Pare a gravação da sessão primeiro.",
+                "Detén primero la grabación de la sesión.", "Сначала остановите запись сеанса."), ToolTipIcon.Warning);
+        return true;
+    }
+
+    private void SetUpdating(bool busy)
+    {
+        _updating = busy;
+        _updateItem.Enabled = !busy;
+        ApplyTexts();
+        PublishStatus(_status);
+    }
+
+    private async void InstallUpdate()
+    {
+        if (_shuttingDown || _updating || _update is not { } update || RecordingBlocksUpdate()) return;
+        SetUpdating(true);
+        var path = Path.Combine(Path.GetTempPath(), $"ClipRecorder_Setup_{Guid.NewGuid():N}.exe");
+        var started = false;
+        try
+        {
+            using var file = await _updates.DownloadAsync(update, path, _stopUpdates.Token);
+            // За время загрузки могла начаться запись, в том числе автоматически.
+            if (_shuttingDown || RecordingBlocksUpdate()) return;
+            var setup = new ProcessStartInfo(file.Name) { UseShellExecute = false };
+            setup.ArgumentList.Add("/SILENT");
+            setup.ArgumentList.Add("/SUPPRESSMSGBOXES");
+            setup.ArgumentList.Add("/NORESTART");
+            setup.ArgumentList.Add("/DIR=" + Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
+            using var process = Process.Start(setup) ?? throw new InvalidOperationException();
+            started = true;
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or InvalidDataException or OperationCanceledException
+            or UnauthorizedAccessException or InvalidOperationException or System.ComponentModel.Win32Exception or UriFormatException)
+        {
+            _log.Warning("Update failed: {Error}", ex.Message);
+            Notify(L("Update failed", "Falha na atualização", "Error de actualización", "Не удалось обновить ClipRecorder"),
+                L("Could not download, verify or start setup. Try again later.",
+                    "Falha ao baixar, verificar ou executar o instalador. Tente novamente mais tarde.",
+                    "No se pudo descargar, verificar o iniciar el instalador. Inténtalo más tarde.",
+                    "Не удалось загрузить, проверить или запустить установщик. Повторите попытку позже."), ToolTipIcon.Warning);
+        }
+        finally
+        {
+            if (!started)
+            {
+                try { File.Delete(path); }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _log.Debug(ex, "Update cleanup failed"); }
+                if (!_shuttingDown) SetUpdating(false);
+            }
+        }
+        if (started) Exit();
     }
 
     // Quicker with programs to pause for: what they show should reach the disk for as short a time as possible.
@@ -1229,22 +1301,6 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
-    // Only the user's own Exit installs a downloaded update; the installer's
-    // shutdown request (uninstall, update) goes through Exit above.
-    private void ExitFromMenu()
-    {
-        try
-        {
-            Shutdown();
-            if (UpdatePolicy.ApplyOnExit(_updates.IsReady, Library.LibraryProgram.IsOpen())) _updates.ApplyOnExit();
-        }
-        finally
-        {
-            // Whatever failed, never stay behind as a process with no icon that holds the hotkeys.
-            ExitThread();
-        }
-    }
-
     private void OnSessionEnded(object? sender, Microsoft.Win32.SessionEndedEventArgs e) => Exit();
 
     private void Shutdown()
@@ -1262,6 +1318,9 @@ internal sealed class TrayApp : ApplicationContext
         _diskTimer.Dispose();
         _hotkeyRetry.Dispose();
         _updateTimer.Dispose();
+        _stopUpdates.Cancel();
+        _updates.Dispose();
+        _stopUpdates.Dispose();
         foreach (var (request, wait) in _commands)
         {
             wait.Unregister(null);

@@ -11,7 +11,7 @@ internal static class Program
     /// <summary>Set by the installer before uninstalling or updating: the running instance shuts down cleanly.</summary>
     public const string ExitEventName = @"Local\Ghostclip.Exit";
 
-    /// <summary>Set by the library's "Update now": the tray restarts into the update it has downloaded.</summary>
+    /// <summary>Галерея передаёт в трей запрос на установку обновления.</summary>
     public const string UpdateEventName = @"Local\Ghostclip.Update";
 
     /// <summary>Set by the library when the settings page starts or stops waiting for a new hotkey.</summary>
@@ -19,13 +19,6 @@ internal static class Program
 
     /// <summary>Held by the tray for as long as it runs: one per user session.</summary>
     private const string HostMutexName = @"Local\Ghostclip.Host";
-
-    private static bool IsRunning(string mutexName)
-    {
-        if (!Mutex.TryOpenExisting(mutexName, out var mutex)) return false;
-        mutex.Dispose();
-        return true;
-    }
 
     /// <summary>
     /// Ghostclip.exe                         tray app
@@ -36,29 +29,6 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        // Installer hooks run first and exit on their own; normal launches fall through.
-        Velopack.VelopackApp.Build()
-            .SetAutoApplyOnStartup(UpdatePolicy.ApplyOnStartup(args, IsRunning(HostMutexName), Library.LibraryProgram.IsOpen()))
-            .OnBeforeUninstallFastCallback(_ =>
-            {
-                StopRunningInstance();
-                Autostart.Remove();
-                // A buffer kept on another drive goes too: the folders are ours, whatever else is around them.
-                foreach (var folder in GhostclipPaths.Default.KnownBufferFolders())
-                {
-                    foreach (var dir in new[] { GhostclipPaths.BufferDirIn(folder), GhostclipPaths.PendingDirIn(folder) })
-                    {
-                        try { if (Directory.Exists(dir)) Directory.Delete(dir, recursive: true); }
-                        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-                    }
-                }
-                // The installer only removes its own folder; settings, buffer and logs live next to it.
-                try { Directory.Delete(GhostclipPaths.Default.DataDir, recursive: true); }
-                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-            })
-            .OnBeforeUpdateFastCallback(_ => StopRunningInstance())
-            .Run();
-
         var command = args.Length > 0 ? args[0].ToLowerInvariant() : null;
         if (command is "--trim" or "--compress")
         {
@@ -135,45 +105,6 @@ internal static class Program
         finally
         {
             Log.CloseAndFlush();
-        }
-    }
-
-    // Files of a running copy can't be replaced or deleted. Ask it to exit (it
-    // stops the worker, which closes its last segment), then make sure.
-    private static void StopRunningInstance()
-    {
-        if (EventWaitHandle.TryOpenExisting(ExitEventName, out var exit))
-        {
-            using (exit) exit.Set();
-        }
-        var deadline = DateTime.UtcNow.AddSeconds(15);
-        foreach (var name in new[] { "Ghostclip", "Ghostclip.Worker", "ffmpeg" })
-        {
-            foreach (var p in System.Diagnostics.Process.GetProcessesByName(name))
-            {
-                using (p)
-                {
-                    if (p.Id == Environment.ProcessId || !IsOurs(p)) continue;
-                    // The library has a window: closing it lets it save its place and stop its FFmpeg runs.
-                    p.CloseMainWindow();
-                    var left = deadline - DateTime.UtcNow;
-                    if (left > TimeSpan.Zero && p.WaitForExit(left)) continue;
-                    try { p.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
-                }
-            }
-        }
-    }
-
-    // Only processes running from this installation, never another program's ffmpeg.exe.
-    private static bool IsOurs(System.Diagnostics.Process p)
-    {
-        try
-        {
-            return p.MainModule?.FileName?.StartsWith(GhostclipPaths.InstallRoot + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase) == true;
-        }
-        catch (System.ComponentModel.Win32Exception)
-        {
-            return false;
         }
     }
 

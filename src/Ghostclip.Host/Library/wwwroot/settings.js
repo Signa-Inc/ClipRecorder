@@ -612,22 +612,23 @@ const Settings = (() => {
     const problem = status && status.state === 'Stopped' && status.problem;
     $('problem').hidden = !problem;
     $('problem-text').textContent = problem || '';
-    // A newer Ghostclip the tray has downloaded: offered here with a button, not only in its menu.
+    // Состоянием кнопки управляет трей. После отказа или ошибки можно повторить попытку.
     const update = status && status.updateVersion;
     $('update').hidden = !update;
     $('update-text').textContent = update
-      ? L(`Ghostclip ${update} is ready to install. It restarts in a few seconds; recording picks up again.`,
-        `O Ghostclip ${update} está pronto para instalar. Ele reinicia em alguns segundos e volta a gravar.`, `Ghostclip ${update} está listo para instalarse. Se reinicia en unos segundos y vuelve a grabar.`)
+      ? L(`ClipRecorder ${update} is available.`, `ClipRecorder ${update} está disponível.`,
+        `ClipRecorder ${update} está disponible.`, `Доступна версия ClipRecorder ${update}.`)
       : '';
+    const button = $('update-now');
+    button.disabled = !!status?.updating;
+    button.classList.toggle('busy', button.disabled);
+    button.textContent = button.disabled
+      ? L('Updating…', 'Atualizando…', 'Actualizando…', 'Обновление…')
+      : L('Update now', 'Atualizar agora', 'Actualizar ahora', 'Обновить');
+    $('update-notes').textContent = L("What's new", 'O que mudou', 'Novedades', 'Что нового');
   }
 
-  $('update-now').addEventListener('click', () => {
-    const b = $('update-now');
-    if (b.classList.contains('busy')) return;
-    b.classList.add('busy');
-    b.textContent = L('Updating…', 'Atualizando…', 'Actualizando…');
-    post({ type: 'update' });
-  });
+  $('update-now').addEventListener('click', () => post({ type: 'update' }));
   $('update-notes').addEventListener('click', () => {
     if (s.status && s.status.updateVersion) post({ type: 'releaseNotes', name: s.status.updateVersion });
   });
@@ -732,12 +733,6 @@ const Settings = (() => {
         toast(L('Settings saved', 'Configurações salvas', 'Configuración guardada'));
         return true;
       case 'error':
-        if (message.op === 'update') {
-          // The page's toast says why; the button can be tried again.
-          $('update-now').classList.remove('busy');
-          $('update-now').textContent = L('Update now', 'Atualizar agora', 'Actualizar ahora');
-          return false;
-        }
         if (message.op === 'settings') {
           // Nothing is shown or saved from a file that can't be read: saving would replace it with defaults.
           s.saved = null;

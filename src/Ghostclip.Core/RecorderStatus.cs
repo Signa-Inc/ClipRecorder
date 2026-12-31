@@ -10,16 +10,16 @@ namespace Ghostclip.Core;
 /// <param name="ProcessId">The tray's process: a status file left by a crash names a process that is gone.</param>
 /// <param name="Encoder">The encoder family (QSV, NVENC, AMF), or null before one is chosen.</param>
 /// <param name="Problem">Why the recorder stopped (no hardware encoder, FFmpeg missing), while it is stopped; the library shows it.</param>
-/// <param name="UpdateVersion">A newer Ghostclip the tray has downloaded and can restart into; the library offers it.</param>
+/// <param name="UpdateVersion">Доступная для загрузки версия ClipRecorder.</param>
 public sealed record RecorderStatus(int ProcessId, WorkerState State, string? Encoder, int Fps, bool Audio, string? Problem = null,
-    string? UpdateVersion = null)
+    string? UpdateVersion = null, bool Updating = false)
 {
     /// <param name="captureFps">The configured rate: the measured one wanders and would mean a write every few seconds.</param>
     /// <param name="problem">The recorder's last fatal error; kept only while it is stopped.</param>
-    /// <param name="updateVersion">The downloaded update waiting for a restart, if any.</param>
-    public static RecorderStatus From(int processId, WorkerStatus s, int captureFps, string? problem = null, string? updateVersion = null) =>
+    /// <param name="updateVersion">Версия, которую предлагает установить трей.</param>
+    public static RecorderStatus From(int processId, WorkerStatus s, int captureFps, string? problem = null, string? updateVersion = null, bool updating = false) =>
         new(processId, s.State, Family(s.Encoder), s.State == WorkerState.Recording ? captureFps : 0, s.Audio,
-            s.State == WorkerState.Stopped ? problem : null, updateVersion);
+            s.State == WorkerState.Stopped ? problem : null, updateVersion, updating);
 
     // "h264_qsv (direct)" -> "QSV".
     private static string? Family(string? encoder)
