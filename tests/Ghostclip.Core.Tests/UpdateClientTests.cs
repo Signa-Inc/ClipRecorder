@@ -35,6 +35,13 @@ public class UpdateClientTests : IDisposable
     private static HttpResponseMessage Reply(string body) => new() { Content = new StringContent(body) };
     private static HttpResponseMessage Redirect(string url) => new(HttpStatusCode.Found) { Headers = { Location = new Uri(url) } };
 
+    [Fact]
+    public async Task A_refusal_is_not_the_same_as_nothing_newer()
+    {
+        using var client = new UpdateClient(null, new Server(new HttpResponseMessage(HttpStatusCode.Forbidden)));
+        await Assert.ThrowsAsync<HttpRequestException>(() => client.CheckAsync(Current, TestContext.Current.CancellationToken));
+    }
+
     [Theory]
     [InlineData("v1.2.0")]
     [InlineData("v1.1.9")]

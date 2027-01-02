@@ -15,12 +15,33 @@ const Settings = (() => {
     status: undefined, // recorder status once the app sent it; null while the tray isn't running
   };
 
+  // The version the window was opened by; empty in a page opened any other way.
+  const appVersion = new URLSearchParams(location.search).get('version') || '';
+
+  function versionLabel() {
+    return appVersion
+      ? L(`Version ${appVersion}`, `Versão ${appVersion}`, `Versión ${appVersion}`, `Версия ${appVersion}`)
+      : L('Updates', 'Atualizações', 'Actualizaciones', 'Обновления');
+  }
+
+  // What the last check said, in the page's language.
+  function checkHint() {
+    switch (s.check?.state) {
+      case 'checking': return L('Checking…', 'Verificando…', 'Comprobando…', 'Проверяю…');
+      case 'latest': return L('This is the latest version.', 'Esta é a versão mais recente.', 'Esta es la versión más reciente.', 'Это последняя версия.');
+      case 'available': return L(`ClipRecorder ${s.check.version} is available.`, `ClipRecorder ${s.check.version} está disponível.`, `ClipRecorder ${s.check.version} está disponible.`, `Доступна версия ClipRecorder ${s.check.version}.`);
+      case 'failed': return L('Couldn’t check. Look at the internet connection and try again.', 'Não foi possível verificar. Confira a internet e tente de novo.', 'No se pudo comprobar. Revisa la conexión e inténtalo otra vez.', 'Не удалось проверить. Посмотрите, есть ли интернет, и попробуйте ещё раз.');
+      default: return L('ClipRecorder also checks by itself.', 'O ClipRecorder também verifica sozinho.', 'ClipRecorder también lo comprueba solo.', 'ClipRecorder проверяет и сам.');
+    }
+  }
+
   // Built on every render, in the page's language.
   const sections = () => [
     { title: L('GENERAL', 'GERAL', 'GENERAL', 'ОБЩИЕ'), fields: [
       // Each language is named in itself, so it can be found whichever one the page is in.
       { key: 'language', label: L('Language', 'Idioma', 'Idioma', 'Язык'), hint: L('Changes when you save, without touching recording.', 'Muda ao salvar, sem mexer na gravação.', 'Cambia al guardar, sin afectar la grabación.', 'Изменится после сохранения. Запись продолжится.'), type: 'select',
         options: [['Auto', L('Same as Windows', 'Igual ao Windows', 'Igual que Windows', 'Как в Windows')], ['English', 'English'], ['Portuguese', 'Português'], ['Spanish', 'Español'], ['Russian', 'Русский']] },
+      { key: 'updates', label: versionLabel(), hint: checkHint(), type: 'updates' },
     ] },
     { title: L('CLIPS', 'CLIPES', 'CLIPS', 'КЛИПЫ'), fields: [
       { key: 'hotkey', label: L('Save a clip', 'Salvar um clipe', 'Guardar un clip', 'Сохранить клип'), hint: L('Click, then press the keys. During a session it also adds a bookmark.', 'Clique e aperte as teclas. Durante uma sessão, também marca o momento.', 'Haz clic y pulsa las teclas. Durante una sesión, también añade un marcador.', 'Щёлкните и нажмите нужные клавиши. Во время записи сеанса также добавится закладка.'), type: 'hotkey' },
@@ -225,6 +246,23 @@ const Settings = (() => {
   function control(field) {
     const value = s.draft[field.key];
     switch (field.type) {
+      case 'updates': {
+        const check = el('button', 'act small', L('Check for updates', 'Verificar atualizações', 'Buscar actualizaciones', 'Проверить обновления'));
+        check.type = 'button';
+        check.id = 'check-updates';
+        check.disabled = s.check?.state === 'checking';
+        check.addEventListener('click', () => {
+          s.check = { state: 'checking' };
+          render();
+          post({ type: 'checkUpdate' });
+        });
+        if (s.check?.state !== 'available') return check;
+        const install = el('button', 'act primary small', L('Update now', 'Atualizar agora', 'Actualizar ahora', 'Обновить'));
+        install.type = 'button';
+        install.id = 'update-from-settings';
+        install.addEventListener('click', () => post({ type: 'update' }));
+        return [check, install];
+      }
       case 'switch': {
         const b = el('button', 'switch');
         b.type = 'button';
@@ -613,7 +651,7 @@ const Settings = (() => {
     $('problem').hidden = !problem;
     $('problem-text').textContent = problem || '';
     // Состоянием кнопки управляет трей. После отказа или ошибки можно повторить попытку.
-    const update = status && status.updateVersion;
+    const update = (s.check?.state === 'available' && s.check.version) || (status && status.updateVersion);
     $('update').hidden = !update;
     $('update-text').textContent = update
       ? L(`ClipRecorder ${update} is available.`, `ClipRecorder ${update} está disponível.`,
@@ -630,7 +668,8 @@ const Settings = (() => {
 
   $('update-now').addEventListener('click', () => post({ type: 'update' }));
   $('update-notes').addEventListener('click', () => {
-    if (s.status && s.status.updateVersion) post({ type: 'releaseNotes', name: s.status.updateVersion });
+    const version = (s.check?.state === 'available' && s.check.version) || s.status?.updateVersion;
+    if (version) post({ type: 'releaseNotes', name: version });
   });
 
   // The page's language changed (or the page just opened): the badge and the form are built again,
@@ -692,6 +731,11 @@ const Settings = (() => {
         s.hotkeyLabels = message.hotkeyLabels || {};
         s.recordedLabels = {};
         s.confirming = false;
+        render();
+        return true;
+      case 'updateCheck':
+        s.check = { state: message.op, version: message.message };
+        badge(s.status);
         render();
         return true;
       case 'settingsChanged':

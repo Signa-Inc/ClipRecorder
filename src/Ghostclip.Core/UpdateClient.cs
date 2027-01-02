@@ -50,6 +50,8 @@ public sealed class UpdateClient : IDisposable
         timeout.CancelAfter(TimeSpan.FromSeconds(10));
         // Метаданные принимаем только от самого API, без перенаправлений.
         using var response = await _client.GetAsync(_feed, timeout.Token).ConfigureAwait(false);
+        // Отказ сервера это не "новее ничего нет": кнопка проверки должна сказать, что проверить не вышло.
+        if ((int)response.StatusCode >= 400) response.EnsureSuccessStatusCode();
         if (!response.IsSuccessStatusCode) return null;
         var json = await response.Content.ReadAsByteArrayAsync(timeout.Token).ConfigureAwait(false);
         try

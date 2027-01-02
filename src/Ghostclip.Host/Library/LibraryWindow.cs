@@ -124,7 +124,7 @@ internal sealed partial class LibraryWindow : Form
             // WebView2 only fills its control: for the page's full screen, the window has to cover the screen.
             core.ContainsFullScreenElementChanged += (_, _) => SetFullScreen(core.ContainsFullScreenElement);
             // In the right language from the first paint; a change later arrives as a "language" event.
-            core.Navigate($"https://{AppHost}/index.html?lang={UiText.Code}");
+            core.Navigate($"https://{AppHost}/index.html?lang={UiText.Code}&version={typeof(Program).Assembly.GetName().Version!.ToString(3)}");
         }
         catch (Exception ex) when (ex is COMException or WebView2RuntimeNotFoundException or IOException or UnauthorizedAccessException)
         {

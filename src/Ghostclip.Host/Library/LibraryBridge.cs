@@ -118,6 +118,22 @@ internal sealed class LibraryBridge : IDisposable
         if (request is not null) _ = HandleAsync(request);
     }
 
+    // Проверка по кнопке: окно само спрашивает GitHub, чтобы показать ответ. Ставит обновление всё равно трей.
+    private async Task CheckUpdateAsync()
+    {
+        try
+        {
+            using var client = new UpdateClient(Environment.GetEnvironmentVariable("CLIPRECORDER_FEED"));
+            var update = await client.CheckAsync(typeof(Program).Assembly.GetName().Version!, CancellationToken.None).ConfigureAwait(true);
+            _window.Post(new LibraryEvent("updateCheck", Op: update is null ? "latest" : "available", Message: update?.Version));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException or OperationCanceledException or InvalidOperationException)
+        {
+            _log.Information("Update check failed: {Error}", ex.Message);
+            _window.Post(new LibraryEvent("updateCheck", Op: "failed"));
+        }
+    }
+
     private async Task HandleAsync(LibraryRequest r)
     {
         try
@@ -135,6 +151,11 @@ internal sealed class LibraryBridge : IDisposable
             if (r.Type == "list")
             {
                 await ListAsync().ConfigureAwait(true);
+                return;
+            }
+            if (r.Type == "checkUpdate")
+            {
+                await CheckUpdateAsync().ConfigureAwait(true);
                 return;
             }
             if (r.Type == "update")

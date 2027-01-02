@@ -21,6 +21,29 @@ public class SettingsTests(Edge edge)
     }
 
     [Fact]
+    public async Task The_update_button_asks_and_shows_what_it_found()
+    {
+        await using var page = await OpenSettingsAsync(edge, new GhostclipConfig { Language = UiLanguage.English });
+        var row = page.Page.Locator("#settings .row", new() { Has = page.Page.Locator("#check-updates") });
+        await page.EvalAsync("() => $('check-updates').click()");
+        Assert.Single(await page.PostedAsync("checkUpdate"));
+        Assert.Contains("Checking", await row.TextContentAsync());
+
+        await page.SendAsync(new LibraryEvent("updateCheck", Op: "latest"));
+        Assert.Contains("This is the latest version.", await row.TextContentAsync());
+        Assert.True(await page.Page.Locator("#update").IsHiddenAsync());
+
+        await page.SendAsync(new LibraryEvent("updateCheck", Op: "failed"));
+        Assert.Contains("Couldn’t check", await row.TextContentAsync());
+
+        await page.SendAsync(new LibraryEvent("updateCheck", Op: "available", Message: "9.9.9"));
+        Assert.Contains("9.9.9", await row.TextContentAsync());
+        Assert.Contains("9.9.9", await page.Page.Locator("#update-text").TextContentAsync());
+        await page.EvalAsync("() => $('update-from-settings').click()");
+        Assert.Single(await page.PostedAsync("update"));
+    }
+
+    [Fact]
     public async Task Russian_settings_fit_a_narrow_window_and_switch_back_to_English()
     {
         await using var page = await OpenSettingsAsync(edge, new GhostclipConfig

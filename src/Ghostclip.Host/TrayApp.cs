@@ -563,7 +563,7 @@ internal sealed class TrayApp : ApplicationContext
         }
     }
 
-    private async Task CheckForUpdateAsync()
+    private async Task CheckForUpdateAsync(bool announceNew = true)
     {
         try
         {
@@ -575,7 +575,7 @@ internal sealed class TrayApp : ApplicationContext
             _updateItem.Visible = true;
             ApplyTexts();
             PublishStatus(_status);
-            if (announce)
+            if (announce && announceNew)
                 Notify(L("Update available", "Atualização disponível", "Actualización disponible", "Доступно обновление"),
                     L($"Install ClipRecorder {update.Version} from the tray menu or gallery.",
                         $"Instale o ClipRecorder {update.Version} pelo menu da bandeja ou pela galeria.",
@@ -607,7 +607,10 @@ internal sealed class TrayApp : ApplicationContext
 
     private async void InstallUpdate()
     {
-        if (_shuttingDown || _updating || _update is not { } update || RecordingBlocksUpdate()) return;
+        if (_shuttingDown || _updating || RecordingBlocksUpdate()) return;
+        // Кнопка в настройках могла найти версию раньше трея или новее той, что он знает.
+        await CheckForUpdateAsync(announceNew: false);
+        if (_shuttingDown || _updating || _update is not { } update) return;
         SetUpdating(true);
         var path = Path.Combine(Path.GetTempPath(), $"ClipRecorder_Setup_{Guid.NewGuid():N}.exe");
         var started = false;
